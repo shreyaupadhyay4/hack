@@ -17,21 +17,23 @@ import joblib
 import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image
+from translations import CATALOGS
 
 ROOT = Path(__file__).resolve().parent
 MAX_MESSAGE_LENGTH = 5000
 
 OCR_LANG = {"English": "eng", "हिन्दी": "eng+hin", "ਪੰਜਾਬੀ": "eng+pan", "বাংলা": "eng+ben", "मराठी": "eng+mar", "தமிழ்": "eng+tam", "తెలుగు": "eng+tel"}
+SPEECH_LOCALES = {"English": "en", "हिन्दी": "hi", "ਪੰਜਾਬੀ": "pa", "বাংলা": "bn", "मराठी": "mr", "தமிழ்": "ta", "తెలుగు": "te"}
 
 def pdf_font_candidates(language):
     fonts = {
         "English": [],
         "हिन्दी": ["NotoSansDevanagari-Regular.ttf", "Nirmala.ttf", "Nirmala.ttc"],
         "ਪੰਜਾਬੀ": ["NotoSansGurmukhi-Regular.ttf", "Nirmala.ttf", "Nirmala.ttc"],
-        "বাংলা": ["NotoSansBengali-Regular.ttf"],
+        "বাংলা": ["NotoSansBengali-Regular.ttf", "Nirmala.ttf", "Nirmala.ttc"],
         "मराठी": ["NotoSansDevanagari-Regular.ttf", "Nirmala.ttf", "Nirmala.ttc"],
-        "தமிழ்": ["NotoSansTamil-Regular.ttf"],
-        "తెలుగు": ["NotoSansTelugu-Regular.ttf"],
+        "தமிழ்": ["NotoSansTamil-Regular.ttf", "Nirmala.ttf", "Nirmala.ttc"],
+        "తెలుగు": ["NotoSansTelugu-Regular.ttf", "Nirmala.ttf", "Nirmala.ttc"],
     }
     return [path for name in fonts.get(language, []) for path in (Path("/usr/share/fonts/truetype/noto") / name, Path("C:/Windows/Fonts") / name)]
 
@@ -224,6 +226,23 @@ TEXT[list(TEXT)[1]]["sample_scam_text"] = "नमूना: आपका बै�
 TEXT[list(TEXT)[1]]["sample_bank_text"] = "नमूना: आपका मासिक बैंक विवरण तैयार है। हाल की गतिविधि देखने के लिए बैंक का आधिकारिक ऐप खोलें।"
 TEXT[list(TEXT)[2]]["sample_scam_text"] = "ਨਮੂਨਾ: ਤੁਹਾਡਾ ਬੈਂਕ KYC ਅੱਜ ਖਤਮ ਹੋ ਰਿਹਾ ਹੈ। ਖਾਤਾ ਬੰਦ ਹੋਣ ਤੋਂ ਬਚਾਉਣ ਲਈ ਅਧਿਕਾਰਤ ਐਪ ਵਿੱਚ ਜਾਂਚੋ।"
 TEXT[list(TEXT)[2]]["sample_bank_text"] = "ਨਮੂਨਾ: ਤੁਹਾਡਾ ਮਹੀਨਾਵਾਰ ਬੈਂਕ ਸਟੇਟਮੈਂਟ ਤਿਆਰ ਹੈ। ਹਾਲੀਆ ਲੈਣ-ਦੇਣ ਦੇਖਣ ਲਈ ਬੈਂਕ ਦੀ ਅਧਿਕਾਰਤ ਐਪ ਖੋਲ੍ਹੋ।"
+
+
+def _validate_translation_shape(source, target, language):
+    if isinstance(source, dict):
+        if not isinstance(target, dict) or source.keys() != target.keys():
+            raise ValueError(f"Incomplete translation catalog for {language}")
+        for key in source:
+            _validate_translation_shape(source[key], target[key], language)
+    elif isinstance(source, list):
+        if not isinstance(target, list) or len(source) != len(target):
+            raise ValueError(f"Incomplete translation list for {language}")
+        for source_item, target_item in zip(source, target):
+            _validate_translation_shape(source_item, target_item, language)
+
+for _language, _catalog in CATALOGS.items():
+    _validate_translation_shape(TEXT["English"], _catalog, _language)
+    TEXT[_language] = _catalog
 
 
 @st.cache_resource
@@ -470,7 +489,7 @@ def pdf_bytes(fields, font_path):
 
 
 def speech_button_html(verdict, next_step, lang, read_label, stop_label):
-    locale = {"English": "en", list(TEXT)[1]: "hi", list(TEXT)[2]: "pa"}[lang]
+    locale = SPEECH_LOCALES[lang]
     spoken_text = json.dumps(f"{verdict}. {next_step}", ensure_ascii=False)
     read_label_json = json.dumps(read_label, ensure_ascii=False)
     stop_label_json = json.dumps(stop_label, ensure_ascii=False)
@@ -496,7 +515,7 @@ def speech_button_html(verdict, next_step, lang, read_label, stop_label):
           if(window.speechSynthesis.speaking){{window.speechSynthesis.cancel();button.textContent={read_label_json};return;}}
           const utterance=new SpeechSynthesisUtterance(text);
           utterance.voice=voice;
-    utterance.lang=voice.lang;
+          utterance.lang=voice.lang;
           utterance.onend=()=>button.textContent={read_label_json};
           utterance.onerror=()=>button.textContent={read_label_json};
           button.textContent={stop_label_json};
@@ -550,7 +569,7 @@ def main():
         lang = "English"
     with st.container(key="language-dropdown"):
         _, language_col = st.columns([4, 1.5], gap="small")
-        lang = language_col.selectbox("Language", list(TEXT), index=list(TEXT).index(lang), format_func=lambda code: code, label_visibility="collapsed", key="lang")
+        lang = language_col.selectbox(TEXT[lang]["language"], list(TEXT), index=list(TEXT).index(lang), format_func=lambda code: code, label_visibility="collapsed", key="lang")
     t = TEXT[lang]
     upload_action = json.dumps(t["upload_action"], ensure_ascii=False)
     st.markdown(f'<style>[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p{{font-size:0!important}}[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p::after{{content:{upload_action};font-size:.875rem}}</style>', unsafe_allow_html=True)
@@ -696,7 +715,7 @@ def main():
         if result.get("probability") is None and not result.get("format"):
             st.caption(t["model_missing"])
         reasons = result.get("reasons") or (["Format only"] if result.get("format") else [t["reason_none"]] if result.get("band") == "green" else [t["reason_unclear"]])
-        if reasons: st.markdown("**" + t["reasons"] + "** · " + " · ".join(t["flag_map"].get(reason, t["reason_map"].get(reason, t["flag_lookalike_chars"] if reason == "Lookalike characters possible" else reason)) for reason in reasons))
+        if reasons: st.markdown("**" + t["reasons"] + "** · " + " · ".join(t["flag_map"].get(reason, t["reason_map"].get(reason, t["flag_lookalike_chars"] if reason == "Lookalike characters possible" else t["reason_unclear"])) for reason in reasons))
         if result.get("band"):
             meter_key = {"red": "level_high", "amber": "level_review", "green": "level_clear"}[result["band"]]
             meter_class = {"red": "threat-high", "amber": "threat-review", "green": "threat-clear"}[result["band"]]
@@ -709,7 +728,7 @@ def main():
         for item in result.get("links", link_breakdown(st.session_state.get("checked_message", ""))):
             st.markdown(f'<div>{t["qr_link"]}: <span class="domain">{html.escape(item["host"])}</span></div>', unsafe_allow_html=True)
             for flag in item["flags"]:
-                st.caption(t["flag_map"].get(flag, t["flag_lookalike_chars"] if flag == "Lookalike characters possible" else flag))
+                st.caption(t["flag_map"].get(flag, t["flag_lookalike_chars"] if flag == "Lookalike characters possible" else t["reason_unclear"]))
         if result.get("format"): st.caption(t["only_format"])
         st.caption(t["no_safe"])
         next_key = "next_risk" if result.get("risk") else "next_format" if result.get("format") else "next_unavailable" if result.get("probability") is None else "next_review"

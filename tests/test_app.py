@@ -25,12 +25,21 @@ def run_app(*, demo=False):
 
 
 def click(test, label):
-    language_aliases = {"EN": "English", "हिं": "हिन्दी", "ਪੰ": "ਪੰਜਾਬੀ"}
+    language_aliases = {
+        "EN": "English", "हिं": "हिन्दी", "ਪੰ": "ਪੰਜਾਬੀ",
+        "বাংলা": "বাংলা", "मराठी": "मराठी", "தமிழ்": "தமிழ்", "తెలుగు": "తెలుగు",
+    }
     if label in language_aliases:
         test.selectbox[0].select(language_aliases[label]).run()
         assert not test.exception
         return test
     next(button for button in test.button if button.label == label).click().run()
+    assert not test.exception
+    return test
+
+
+def select_language(test, language):
+    test.selectbox[0].select(language).run()
     assert not test.exception
     return test
 
@@ -81,10 +90,10 @@ def test_model_load_failure_is_logged_and_uses_unavailable_fallback(monkeypatch,
     assert "Model prediction failed" in caplog.text
 
 
-@pytest.mark.parametrize("language,button", [("English", "EN"), ("हिन्दी", "हिं"), ("ਪੰਜਾਬੀ", "ਪੰ")])
+@pytest.mark.parametrize("language,button", [(name, name) for name in app.TEXT])
 def test_suspicious_call_mode_questions_and_advice_in_each_language(language, button):
     test = run_app()
-    click(test, button)
+    select_language(test, language)
     text = app.TEXT[language]
     assert any(item.label == text["call_mode"] for item in test.expander)
     call_radios = [item for item in test.radio if item.label in {text["call_otp"], text["call_money"], text["call_screen"], text["call_stay"]}]
@@ -118,7 +127,7 @@ def test_message_validation_empty_emoji_long_and_unicode():
     assert app.input_error("नमस्ते ਪੰਜਾਬੀ") is None
 
 
-@pytest.mark.parametrize("language", ["English", "हिन्दी", "ਪੰਜਾਬੀ"])
+@pytest.mark.parametrize("language", list(app.TEXT))
 def test_read_aloud_uses_localized_verdict_and_hides_without_matching_voice(language):
     text = app.TEXT[language]
     markup = app.speech_button_html(text["verdict_review"], text["next_review"], language, text["read_aloud"], text["stop_reading"])
@@ -128,12 +137,13 @@ def test_read_aloud_uses_localized_verdict_and_hides_without_matching_voice(lang
     assert "startsWith(prefix)" in markup
     assert text["verdict_review"] in markup
     assert text["next_review"] in markup
+    assert f'const prefix="{app.SPEECH_LOCALES[language]}"' in markup
 
 
-@pytest.mark.parametrize("language,button", [("English", "EN"), ("हिन्दी", "हिं"), ("ਪੰਜਾਬੀ", "ਪੰ")])
+@pytest.mark.parametrize("language,button", [(name, name) for name in app.TEXT])
 def test_quiz_has_five_marked_samples_and_localized_answers(language, button):
     test = run_app()
-    click(test, button)
+    select_language(test, language)
     text = app.TEXT[language]
     quiz = next(item for item in test.expander if item.label == text["quiz_title"])
     rendered = " ".join(str(item.value) for item in quiz.markdown)
@@ -179,20 +189,77 @@ def test_empty_emoji_and_long_text_show_friendly_app_errors():
     assert any(app.TEXT["English"]["too_long"] in item.value for item in test.warning)
 
 
-@pytest.mark.parametrize("language,button", [("English", "EN"), ("हिन्दी", "हिं"), ("ਪੰਜਾਬੀ", "ਪੰ")])
-def test_each_language_button_renders_translated_controls_and_result(language, button):
+@pytest.mark.parametrize("language,button", [(name, name) for name in app.TEXT])
+def test_each_language_dropdown_renders_translated_controls_and_result(language, button):
     test = run_app()
-    click(test, button)
+    select_language(test, language)
     assert test.session_state["lang"] == language
     assert test.file_uploader[0].label == app.TEXT[language]["upload"]
     assert any(item.label == app.TEXT[language]["check"] for item in test.button)
     assert any(item.label == app.TEXT[language]["checklist"] for item in test.expander)
+    assert any(item.label == app.TEXT[language]["call_mode"] for item in test.expander)
+    channel = next(item for item in test.selectbox if item.label == app.TEXT[language]["channel"])
+    assert channel.options == [app.TEXT[language][key] for key in ("sms", "whatsapp", "phone", "email", "other")]
+    assert any(item.label == app.TEXT[language]["notes"] for item in test.text_area)
+    assert any(item.label == app.TEXT[language]["download"] for item in test.get("download_button"))
 
     test.text_area[0].set_value("A message for review")
     click(test, app.TEXT[language]["check"])
     result = test.session_state["result"]
     assert result["verdict_key"] in app.TEXT[language]
     assert any(app.TEXT[language][result["verdict_key"]] in str(item.value) for item in test.markdown)
+
+
+def _leaf_values(value):
+    if isinstance(value, dict):
+        return [leaf for child in value.values() for leaf in _leaf_values(child)]
+    if isinstance(value, list):
+        return [leaf for child in value for leaf in _leaf_values(child)]
+    return [value]
+
+
+def test_new_language_catalogs_are_complete_and_do_not_fall_back_to_english():
+    allowed_shared_terms = {"SMS", "WhatsApp", "UPI ID", "KYC", "QR"}
+    english_leaves = _leaf_values(app.TEXT["English"])
+    for language in ("বাংলা", "मराठी", "தமிழ்", "తెలుగు"):
+        localized = app.TEXT[language]
+        assert localized.keys() == app.TEXT["English"].keys()
+        localized_leaves = _leaf_values(localized)
+        assert len(localized_leaves) == len(english_leaves)
+        assert all(a != b or a in allowed_shared_terms for a, b in zip(english_leaves, localized_leaves))
+        expected_ocr = {"বাংলা": "eng+ben", "मराठी": "eng+mar", "தமிழ்": "eng+tam", "తెలుగు": "eng+tel"}
+        assert app.OCR_LANG[language] == expected_ocr[language]
+
+
+@pytest.mark.parametrize("language,font_name", [
+    ("বাংলা", "NotoSansBengali-Regular.ttf"),
+    ("मराठी", "NotoSansDevanagari-Regular.ttf"),
+    ("தமிழ்", "NotoSansTamil-Regular.ttf"),
+    ("తెలుగు", "NotoSansTelugu-Regular.ttf"),
+])
+def test_new_script_pdf_font_candidates_are_configured(language, font_name):
+    candidates = app.pdf_font_candidates(language)
+    assert candidates[0].name == font_name
+    assert any(path.name == font_name for path in candidates)
+
+
+@pytest.mark.parametrize("language", ["বাংলা", "मराठी", "தமிழ்", "తెలుగు"])
+def test_new_script_pdf_renders_with_an_installed_candidate_font(language):
+    font = next((path for path in app.pdf_font_candidates(language) if path.exists()), None)
+    if font is None:
+        pytest.skip("No matching Indic font is installed on this workstation; Docker installs Noto fonts.")
+    sample = app.TEXT[language]["step_one"]
+    assert app.pdf_bytes([sample, "₹ १२३ / ₹ 123"], font).startswith(b"%PDF")
+
+
+@pytest.mark.parametrize("language", list(app.TEXT))
+def test_screenshot_upload_uses_localized_ocr_unavailable_message(language, monkeypatch):
+    monkeypatch.setattr(app.shutil, "which", lambda _name: None)
+    test = run_app()
+    select_language(test, language)
+    test.file_uploader[0].upload("blank.png", png_bytes(), "image/png").run()
+    assert not test.exception
+    assert any(app.TEXT[language]["ocr_missing"] in str(item.value) for item in test.caption)
 
 
 def test_result_clears_when_input_changes_and_preserves_model_result():
@@ -207,6 +274,26 @@ def test_result_clears_when_input_changes_and_preserves_model_result():
     test.text_area[0].set_value("A different message")
     test.run()
     assert "result" not in test.session_state
+
+
+def test_existing_result_uses_new_language_after_language_switch():
+    test = run_app()
+    test.text_area[0].set_value("Please review this message")
+    click(test, "Check")
+    result_key = test.session_state["result"]["verdict_key"]
+    select_language(test, "বাংলা")
+    assert test.session_state["result"]["verdict_key"] == result_key
+    assert any(app.TEXT["বাংলা"][result_key] in str(item.value) for item in test.markdown)
+
+
+def test_user_supplied_html_is_escaped_in_result():
+    test = run_app()
+    payload = '<script>alert("x")</script>'
+    test.text_area[0].set_value(payload)
+    click(test, "Check")
+    result_markup = next(item.value for item in test.markdown if 'class="result"' in str(item.value))
+    assert "&lt;script&gt;" in result_markup
+    assert payload not in result_markup
 
 
 def test_feedback_button_requires_consent_then_saves_masked_feedback():
@@ -291,10 +378,10 @@ def test_high_risk_result_exposes_report_and_feedback_actions():
     source = Path(app.__file__).read_text(encoding="utf-8")
     assert 'id="copy-warning"' in source
     assert "navigator.clipboard.writeText" in source
-    for language in app.TEXT.values():
-        assert language["action_copy"] in source
-        assert language["copied"] in source
-        assert language["copy_unavailable"] in source
+    assert "t['action_copy']" in source
+    assert 'json.dumps(t["family"]' in source
+    assert "json.dumps(t['copied']" in source
+    assert "json.dumps(t['copy_unavailable']" in source
     click(test, app.TEXT["English"]["feedback"])
     assert any(button.label == app.TEXT["English"]["send"] for button in test.button)
 
