@@ -1,0 +1,377 @@
+import io
+import logging
+from pathlib import Path
+
+import pytest
+from PIL import Image
+from streamlit.testing.v1 import AppTest
+
+import app
+
+
+class FixedProbabilityModel:
+    def __init__(self, probability):
+        self.probability = probability
+
+    def predict_proba(self, _messages):
+        return [[1 - self.probability, self.probability]]
+
+
+def run_app(*, demo=False):
+    test = AppTest.from_file(str(Path(app.__file__)), default_timeout=30)
+    if demo:
+        test.query_params["demo"] = "1"
+    return test.run()
+
+
+def click(test, label):
+    next(button for button in test.button if button.label == label).click().run()
+    assert not test.exception
+    return test
+
+
+def png_bytes(color="white", size=(100, 100)):
+    output = io.BytesIO()
+    Image.new("RGB", size, color).save(output, format="PNG")
+    return output.getvalue()
+
+
+def qr_png(payload):
+    import cv2
+
+    image = cv2.QRCodeEncoder_create().encode(payload)
+    ok, encoded = cv2.imencode(".png", image)
+    assert ok
+    return encoded.tobytes()
+
+
+def test_model_probability_bands_and_threshold_are_unchanged():
+    threshold = 0.5
+    assert app.inspect("ordinary message", FixedProbabilityModel(0.65), threshold)["band"] == "red"
+    assert app.inspect("ordinary message", FixedProbabilityModel(0.4), threshold)["band"] == "amber"
+    assert app.inspect("ordinary message", FixedProbabilityModel(0.399), threshold)["band"] == "green"
+    assert app.inspect("ordinary message", FixedProbabilityModel(0.65), threshold)["threshold"] == threshold
+
+
+def test_model_load_failure_is_logged_and_uses_unavailable_fallback(monkeypatch, caplog):
+    app.load_model.clear()
+
+    def fail_load(_path):
+        raise RuntimeError("blocked model extension")
+
+    monkeypatch.setattr(app.joblib, "load", fail_load)
+    with caplog.at_level(logging.ERROR):
+        assert app.load_model() == (None, 0.423)
+    assert "Unable to load model" in caplog.text
+    app.load_model.clear()
+
+    class BrokenModel:
+        def predict_proba(self, _messages):
+            raise RuntimeError("prediction failed")
+
+    caplog.clear()
+    with caplog.at_level(logging.ERROR):
+        result = app.inspect("ordinary message", BrokenModel(), 0.5)
+    assert result["verdict_key"] == "verdict_unavailable"
+    assert "Model prediction failed" in caplog.text
+
+
+@pytest.mark.parametrize("language,button", [("English", "EN"), ("हिन्दी", "हिं"), ("ਪੰਜਾਬੀ", "ਪੰ")])
+def test_suspicious_call_mode_questions_and_advice_in_each_language(language, button):
+    test = run_app()
+    click(test, button)
+    text = app.TEXT[language]
+    assert any(item.label == text["call_mode"] for item in test.expander)
+    call_radios = [item for item in test.radio if item.label in {text["call_otp"], text["call_money"], text["call_screen"], text["call_stay"]}]
+    assert len(call_radios) == 4
+    assert all(item.options == [text["call_yes"], text["call_no"]] for item in call_radios)
+
+    click(test, text["call_check"])
+    assert any(text["call_answer_all"] in str(item.value) for item in test.info)
+
+    call_radios = [item for item in test.radio if item.label in {text["call_otp"], text["call_money"], text["call_screen"], text["call_stay"]}]
+    for radio, value in zip(call_radios, (text["call_yes"], text["call_no"], text["call_no"], text["call_no"])):
+        radio.set_value(value)
+    test.run()
+    click(test, text["call_check"])
+    assert any(text["call_yes_advice"] in str(item.value) for item in test.warning)
+    assert any(button.label == text["check"] for button in test.button)
+
+    call_radios = [item for item in test.radio if item.label in {text["call_otp"], text["call_money"], text["call_screen"], text["call_stay"]}]
+    for radio in call_radios:
+        radio.set_value(text["call_no"])
+    test.run()
+    assert not any(text["call_yes_advice"] in str(item.value) for item in test.warning)
+    click(test, text["call_check"])
+    assert any(text["call_no_advice"] in str(item.value) for item in test.warning)
+
+
+def test_message_validation_empty_emoji_long_and_unicode():
+    assert app.input_error("") is None
+    assert app.input_error("✨😀🛡️") == "no_text"
+    assert app.input_error("x" * (app.MAX_MESSAGE_LENGTH + 1)) == "too_long"
+    assert app.input_error("नमस्ते ਪੰਜਾਬੀ") is None
+
+
+@pytest.mark.parametrize("language", ["English", "हिन्दी", "ਪੰਜਾਬੀ"])
+def test_read_aloud_uses_localized_verdict_and_hides_without_matching_voice(language):
+    text = app.TEXT[language]
+    markup = app.speech_button_html(text["verdict_review"], text["next_review"], language, text["read_aloud"], text["stop_reading"])
+    assert text["read_aloud"] in markup
+    assert "speechSynthesis.getVoices()" in markup
+    assert "host.hidden=!voice" in markup
+    assert "startsWith(prefix)" in markup
+    assert text["verdict_review"] in markup
+    assert text["next_review"] in markup
+
+
+@pytest.mark.parametrize("language,button", [("English", "EN"), ("हिन्दी", "हिं"), ("ਪੰਜਾਬੀ", "ਪੰ")])
+def test_large_text_toggle_is_translated_and_changes_display_styles(language, button):
+    test = run_app()
+    click(test, button)
+    text = app.TEXT[language]
+    large_toggle = next(item for item in test.checkbox if item.label == text["large_text"])
+    assert not large_toggle.value
+    large_toggle.check().run()
+    assert any("font-size:1.2rem" in str(item.value) for item in test.markdown)
+    large_toggle = next(item for item in test.checkbox if item.label == text["large_text"])
+    large_toggle.uncheck().run()
+    assert not any("font-size:1.2rem" in str(item.value) for item in test.markdown)
+
+
+@pytest.mark.parametrize("language,button", [("English", "EN"), ("हिन्दी", "हिं"), ("ਪੰਜਾਬੀ", "ਪੰ")])
+def test_quiz_has_five_marked_samples_and_localized_answers(language, button):
+    test = run_app()
+    click(test, button)
+    text = app.TEXT[language]
+    quiz = next(item for item in test.expander if item.label == text["quiz_title"])
+    rendered = " ".join(str(item.value) for item in quiz.markdown)
+    assert any(text["quiz_intro"] in str(item.value) for item in quiz.caption)
+    assert len(text["quiz_messages"]) == 5
+    assert len(text["quiz_reasons"]) == 5
+    assert all(message in rendered for message in text["quiz_messages"])
+    assert all(radio.options == [text["quiz_suspicious"], text["quiz_unclear"]] for radio in test.radio if radio.key.startswith(f"quiz_choice_{language}_"))
+
+
+def test_each_quiz_answer_shows_its_reason_and_does_not_call_the_model():
+    test = run_app()
+    text = app.TEXT["English"]
+    for index in range(5):
+        radio = next(item for item in test.radio if item.key == f"quiz_choice_English_{index}")
+        expected = text["quiz_suspicious"] if index < 4 else text["quiz_unclear"]
+        radio.set_value(expected)
+        test.run()
+        button = next(item for item in test.button if item.key == f"quiz_check_English_{index}")
+        button.click().run()
+        assert any(text["quiz_reasons"][index] in str(item.value) for item in test.success)
+        assert "result" not in test.session_state
+
+    final_radio = next(item for item in test.radio if item.key == "quiz_choice_English_4")
+    final_radio.set_value(text["quiz_suspicious"])
+    test.run()
+    next(item for item in test.button if item.key == "quiz_check_English_4").click().run()
+    assert any(text["quiz_wrong"].split("{answer}")[0] in str(item.value) for item in test.info)
+    assert any(text["quiz_reasons"][4] in str(item.value) for item in test.info)
+
+
+def test_empty_emoji_and_long_text_show_friendly_app_errors():
+    test = run_app()
+    click(test, "Check")
+    assert any(app.TEXT["English"]["no_text"] in item.value for item in test.warning)
+
+    test.text_area[0].set_value("✨😀🛡️")
+    click(test, "Check")
+    assert any(app.TEXT["English"]["no_text"] in item.value for item in test.warning)
+
+    test.text_area[0].set_value("x" * 5001)
+    click(test, "Check")
+    assert any(app.TEXT["English"]["too_long"] in item.value for item in test.warning)
+
+
+@pytest.mark.parametrize("language,button", [("English", "EN"), ("हिन्दी", "हिं"), ("ਪੰਜਾਬੀ", "ਪੰ")])
+def test_each_language_button_renders_translated_controls_and_result(language, button):
+    test = run_app()
+    click(test, button)
+    assert test.session_state["lang"] == language
+    assert test.file_uploader[0].label == app.TEXT[language]["upload"]
+    assert any(item.label == app.TEXT[language]["check"] for item in test.button)
+    assert any(item.label == app.TEXT[language]["checklist"] for item in test.expander)
+
+    test.text_area[0].set_value("A message for review")
+    click(test, app.TEXT[language]["check"])
+    result = test.session_state["result"]
+    assert result["verdict_key"] in app.TEXT[language]
+    assert any(app.TEXT[language][result["verdict_key"]] in str(item.value) for item in test.markdown)
+
+
+def test_result_clears_when_input_changes_and_preserves_model_result():
+    test = run_app()
+    test.text_area[0].set_value("Please review this message")
+    click(test, "Check")
+    assert "result" in test.session_state
+    original = test.session_state["result"]
+    assert original["band"] in {"red", "amber", "green", None}
+    assert original["threshold"] == app.load_model()[1]
+
+    test.text_area[0].set_value("A different message")
+    test.run()
+    assert "result" not in test.session_state
+
+
+def test_feedback_button_requires_consent_then_saves_masked_feedback():
+    test = run_app()
+    test.text_area[0].set_value("OTP is 12345, contact https://example.com")
+    click(test, "Check")
+    assert any(item.label == "Wrong result?" for item in test.button)
+    click(test, "Wrong result?")
+    assert test.radio and test.checkbox
+    click(test, "Save feedback")
+    assert not test.session_state.get("feedback")
+    assert test.info
+
+    next(item for item in test.checkbox if item.label == app.TEXT["English"]["consent"]).check().run()
+    click(test, "Save feedback")
+    saved = test.session_state["feedback"][-1]
+    assert saved["choice"] == app.TEXT["English"]["feedback_options"][0]
+    assert "12345" not in saved["message"]
+    assert "https://example.com" not in saved["message"]
+
+
+def test_demo_buttons_fill_text_and_render_sample_qr_editor():
+    test = run_app(demo=True)
+    for label in (app.TEXT["English"]["sample_scam"], app.TEXT["English"]["sample_bank"]):
+        test = click(test, label)
+        assert test.session_state["message"]
+        assert "Sample only:" in test.session_state["message"]
+
+    test = click(test, "Sample UPI QR")
+    assert not test.exception
+    assert any(field.label == app.TEXT["English"]["qr_upi"] for field in test.text_input)
+    assert "scamshield.demo@sample" in test.session_state["demo_qr_bytes"].decode("latin1", errors="ignore") or test.text_input[0].value == "scamshield.demo@sample"
+
+
+def test_corrupt_image_is_rejected_and_no_qr_image_is_explained():
+    test = run_app()
+    test.file_uploader[0].upload("broken.png", b"not an image", "image/png").run()
+    assert not test.exception
+    assert any(app.TEXT["English"]["image_bad"] in item.value for item in test.warning)
+
+    test = run_app()
+    test.file_uploader[0].upload("blank.png", png_bytes(), "image/png").run()
+    assert not test.exception
+    assert not any(field.label == app.TEXT["English"]["qr_upi"] for field in test.text_input)
+    assert not any(field.label == app.TEXT["English"]["qr_link"] for field in test.text_input)
+    assert any(app.TEXT["English"]["qr_empty"] in str(item.value) for item in test.caption)
+    assert any(app.TEXT["English"]["ocr_missing"] in str(item.value) or app.TEXT["English"]["image_bad"] in str(item.value) for item in test.caption)
+
+
+def test_real_qr_with_no_payload_and_with_upi_payload():
+    no_qr = run_app()
+    no_qr.file_uploader[0].upload("blank.png", png_bytes(), "image/png").run()
+    assert not no_qr.exception
+
+    test = run_app()
+    payload = "upi://pay?pa=demo.receiver%40sample&pn=Demo%20Recipient&am=1.00&cu=INR"
+    test.file_uploader[0].upload("payment.png", qr_png(payload), "image/png").run()
+    assert not test.exception
+    assert any(field.label == app.TEXT["English"]["qr_upi"] for field in test.text_input)
+    assert any(field.value == "demo.receiver@sample" for field in test.text_input)
+
+    link = run_app()
+    link.file_uploader[0].upload("link.png", qr_png("https://example.org/verify"), "image/png").run()
+    assert not link.exception
+    assert any(field.label == app.TEXT["English"]["qr_link"] for field in link.text_input)
+    assert any(field.value == "https://example.org/verify" for field in link.text_input)
+
+
+def test_high_risk_result_exposes_report_and_feedback_actions():
+    test = AppTest.from_file(str(Path(app.__file__)), default_timeout=30)
+    message = "Urgent: verify the account now"
+    test.session_state["message"] = message
+    test.session_state["checked_message"] = message
+    test.session_state["result"] = {
+        "risk": True, "verdict_key": "verdict_high", "band": "red", "probability": 0.9,
+        "threshold": 0.423, "reasons": ["Urgent pressure"], "links": [], "format": False,
+    }
+    test.run()
+    assert not test.exception
+    assert any(item.label == app.TEXT["English"]["action_site"] for item in test.link_button)
+    assert any(button.label == app.TEXT["English"]["feedback"] for button in test.button)
+    source = Path(app.__file__).read_text(encoding="utf-8")
+    assert 'id="copy-warning"' in source
+    assert "navigator.clipboard.writeText" in source
+    for language in app.TEXT.values():
+        assert language["action_copy"] in source
+        assert language["copied"] in source
+        assert language["copy_unavailable"] in source
+    click(test, app.TEXT["English"]["feedback"])
+    assert any(button.label == app.TEXT["English"]["send"] for button in test.button)
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("https://example.org", "verdict_format"),
+    ("not a standalone address", "verdict_clear"),
+    ("demo.receiver@sample", "verdict_format"),
+])
+def test_format_and_model_results_keep_expected_result_shapes(text, expected):
+    result = app.inspect(text, FixedProbabilityModel(0.1), 0.5)
+    assert result["verdict_key"] == expected
+    assert "format" in result
+    assert "risk" in result
+
+
+def test_complaint_inputs_and_download_button_render_valid_pdf():
+    test = run_app()
+    assert test.selectbox[0].label == app.TEXT["English"]["channel"]
+    test.selectbox[0].select(app.TEXT["English"]["email"]).run()
+    from datetime import date
+    test.date_input[0].set_value(date(2026, 12, 30)).run()
+    test.number_input[0].set_value(1200).run()
+    notes = next(area for area in test.text_area if area.label == app.TEXT["English"]["notes"])
+    notes.set_value("Suspicious email received")
+    test.run()
+    download = next(item for item in test.get("download_button") if item.label == app.TEXT["English"]["download"])
+    assert download.proto.url.endswith(".pdf")
+    assert app.pdf_bytes(["Suspicious email received"], None).startswith(b"%PDF")
+    download.click().run()
+    assert not test.exception
+
+
+def test_history_clear_button_removes_saved_check():
+    test = run_app()
+    test.text_area[0].set_value("Please review this message")
+    click(test, "Check")
+    assert test.session_state["history"]
+    assert any(button.label == "Clear history" for button in test.button)
+    click(test, "Clear history")
+    assert test.session_state["history"] == []
+
+
+def test_history_verdicts_follow_selected_language():
+    test = run_app()
+    test.text_area[0].set_value("Please review this message")
+    click(test, "Check")
+    verdict_key = test.session_state["result"]["verdict_key"]
+    assert test.session_state["history"][0]["result_key"] == verdict_key
+
+    click(test, "हिं")
+    localized_verdict = app.TEXT["हिन्दी"][verdict_key]
+    history = next(item for item in test.expander if item.label == app.TEXT["हिन्दी"]["history"])
+    assert localized_verdict in str(history.markdown[0].value)
+
+
+def test_qr_decode_and_details_and_bad_image_validation():
+    payload = "upi://pay?pa=demo.receiver%40sample&pn=Demo%20Recipient&am=1.00&cu=INR"
+    assert app.qr_details(app.decode_qr(io.BytesIO(qr_png(payload)))) == {
+        "type": "upi", "upi_id": "demo.receiver@sample", "payee": "Demo Recipient", "amount": "1.00"
+    }
+    assert app.validate_image(b"broken image") == "image_bad"
+    assert app.validate_image(b"x" * (10 * 1024 * 1024 + 1)) == "image_large"
+
+
+def test_pdf_generation_and_ui_emergency_action():
+    pdf = app.pdf_bytes(["ScamShield complaint", "No credentials included"], None)
+    assert pdf.startswith(b"%PDF")
+    source = Path(app.__file__).read_text(encoding="utf-8")
+    assert 'href="tel:1930"' in source
+    assert 't["step_five"]' in source

@@ -1,0 +1,12 @@
+.env
+.env.*
+.git
+.venv
+.fresh-test-venv
+__pycache__
+.pytest_cache
+data
+qa
+*.bak
+*.bak[0-9]*
+colab.zip

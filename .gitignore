@@ -1,0 +1,17 @@
+.env
+.venv/
+__pycache__/
+queue.csv
+data/
+
+.env
+.streamlit/secrets.toml
+.venv/
+__pycache__/
+.pytest_cache/
+*.bak*
+*.zip*
+history.json
+*feedback*
+
+*venv*/

@@ -1,0 +1,41 @@
+language,category,label,text,source
+English,bank,0,Your monthly account statement is ready in the bank app. No reply is needed.,new_synthetic_holdout
+English,otp,0,"A sign-in code was requested for your account. If it was you, enter it in the app; never read it to a caller.",new_synthetic_holdout
+English,delivery,0,Parcel update: your package reached the neighbourhood hub. The courier will call at the door.,new_synthetic_holdout
+English,recharge,0,Your prepaid recharge completed. The receipt and plan dates are available in the carrier app.,new_synthetic_holdout
+English,safety,0,"Safety advisory: bank staff will never ask you to share a PIN, OTP, or screen.",new_synthetic_holdout
+English,bank,1,Account control notice: complete pending KYC at secure-bank-check.invalid today or access will be suspended.,new_synthetic_holdout
+English,otp,1,Verification desk: read your six-digit sign-in code to the agent so we can cancel a transfer.,new_synthetic_holdout
+English,delivery,1,Dispatch office notice: the parcel is paused; pay the address correction charge at parcel-track.invalid.,new_synthetic_holdout
+English,recharge,1,Recharge adjustment alert: your refund is ready; confirm your UPI PIN to receive it.,new_synthetic_holdout
+English,safety,1,Public safety bureau alert: move the balance to this protected account while your account is reviewed.,new_synthetic_holdout
+Hinglish,bank,0,"Bank statement app mein aa gaya hai. Bas app kholkar dekh lena, reply karne ki zaroorat nahi.",new_synthetic_holdout
+Hinglish,otp,0,"Account sign-in ke liye code request hua tha. Aapne request kiya ho to app mein enter karo, kisi ko mat batana.",new_synthetic_holdout
+Hinglish,delivery,0,Parcel nearby hub pahunch gaya hai. Delivery person address par aakar call karega.,new_synthetic_holdout
+Hinglish,recharge,0,Prepaid recharge successful hai. Receipt aur validity carrier app mein check kar sakte ho.,new_synthetic_holdout
+Hinglish,safety,0,"Safety tip: bank staff kabhi PIN, OTP ya screen share karne ko nahi bolte.",new_synthetic_holdout
+Hinglish,bank,1,"Account control team bol rahi hai: secure-bank-check.invalid par aaj KYC clear karo, warna access suspend hoga.",new_synthetic_holdout
+Hinglish,otp,1,Verification desk se call hai; transfer cancel karne ke liye six-digit OTP agent ko bata do.,new_synthetic_holdout
+Hinglish,delivery,1,"Dispatch office update: address correction fee parcel-track.invalid par pay karo, phir parcel release hoga.",new_synthetic_holdout
+Hinglish,recharge,1,Recharge refund approve hai. Amount receive karne ke liye apna UPI PIN confirm karo.,new_synthetic_holdout
+Hinglish,safety,1,Public safety department alert: review complete hone tak balance protected account mein move kar dijiye.,new_synthetic_holdout
+Hindi,bank,0,आपका मासिक बैंक विवरण ऐप में उपलब्ध है। इसे देखने के लिए कोई जवाब देने की ज़रूरत नहीं है।,new_synthetic_holdout
+Hindi,otp,0,"आपके खाते में साइन-इन के लिए कोड माँगा गया है। आपने माँगा हो तो ऐप में डालें, किसी को न बताएं।",new_synthetic_holdout
+Hindi,delivery,0,डिलीवरी सूचना: आपका पार्सल स्थानीय केंद्र पहुँच गया है। पहुँचने पर कुरियर कॉल करेगा।,new_synthetic_holdout
+Hindi,recharge,0,आपका मोबाइल रिचार्ज पूरा हुआ। रसीद और प्लान की तारीखें सेवा ऐप में हैं।,new_synthetic_holdout
+Hindi,safety,0,"सुरक्षा सलाह: बैंक कर्मचारी आपसे PIN, OTP या स्क्रीन साझा करने को नहीं कहेंगे।",new_synthetic_holdout
+Hindi,bank,1,"खाता नियंत्रण सूचना: आज secure-bank-check.invalid पर KYC पूरा करें, वरना पहुँच रोक दी जाएगी।",new_synthetic_holdout
+Hindi,otp,1,सत्यापन डेस्क से बोल रहे हैं; लेन-देन रोकने के लिए छह अंकों का कोड एजेंट को पढ़कर बताएं।,new_synthetic_holdout
+Hindi,delivery,1,"डिस्पैच कार्यालय सूचना: पता सुधार शुल्क parcel-track.invalid पर दें, तभी पार्सल आगे भेजा जाएगा।",new_synthetic_holdout
+Hindi,recharge,1,रिचार्ज समायोजन सूचना: रिफंड तैयार है; पाने के लिए अपना UPI PIN सत्यापित करें।,new_synthetic_holdout
+Hindi,safety,1,सार्वजनिक सुरक्षा विभाग: समीक्षा पूरी होने तक रकम इस सुरक्षित खाते में भेज दें।,new_synthetic_holdout
+Punjabi,bank,0,ਤੁਹਾਡਾ ਮਹੀਨਾਵਾਰ ਬੈਂਕ ਵੇਰਵਾ ਐਪ ਵਿੱਚ ਤਿਆਰ ਹੈ। ਇਸ ਲਈ ਜਵਾਬ ਦੇਣ ਦੀ ਲੋੜ ਨਹੀਂ।,new_synthetic_holdout
+Punjabi,otp,0,"ਖਾਤੇ ਵਿੱਚ ਦਾਖ਼ਲੇ ਲਈ ਕੋਡ ਮੰਗਿਆ ਗਿਆ ਸੀ। ਤੁਸੀਂ ਮੰਗਿਆ ਹੋਵੇ ਤਾਂ ਐਪ ਵਿੱਚ ਪਾਓ, ਕਿਸੇ ਨੂੰ ਨਾ ਦੱਸੋ।",new_synthetic_holdout
+Punjabi,delivery,0,ਡਿਲਿਵਰੀ ਸੁਨੇਹਾ: ਪਾਰਸਲ ਨੇੜਲੇ ਕੇਂਦਰ ਪਹੁੰਚ ਗਿਆ ਹੈ। ਕੂਰੀਅਰ ਦਰਵਾਜ਼ੇ ਤੇ ਕਾਲ ਕਰੇਗਾ।,new_synthetic_holdout
+Punjabi,recharge,0,ਮੋਬਾਈਲ ਰੀਚਾਰਜ ਪੂਰਾ ਹੋ ਗਿਆ ਹੈ। ਰਸੀਦ ਅਤੇ ਪਲਾਨ ਦੀ ਮਿਆਦ ਕੈਰੀਅਰ ਐਪ ਵਿੱਚ ਵੇਖੋ।,new_synthetic_holdout
+Punjabi,safety,0,"ਸੁਰੱਖਿਆ ਸਲਾਹ: ਬੈਂਕ ਕਰਮਚਾਰੀ PIN, OTP ਜਾਂ ਸਕ੍ਰੀਨ ਸਾਂਝੀ ਕਰਨ ਲਈ ਨਹੀਂ ਕਹਿੰਦੇ।",new_synthetic_holdout
+Punjabi,bank,1,"ਖਾਤਾ ਕੰਟਰੋਲ ਸੂਚਨਾ: ਅੱਜ secure-bank-check.invalid ਤੇ KYC ਪੂਰੀ ਕਰੋ, ਨਹੀਂ ਤਾਂ ਪਹੁੰਚ ਰੋਕੀ ਜਾਵੇਗੀ।",new_synthetic_holdout
+Punjabi,otp,1,ਤਸਦੀਕ ਡੈਸਕ ਤੋਂ ਹਾਂ; ਲੈਣ-ਦੇਣ ਰੋਕਣ ਲਈ ਛੇ ਅੰਕਾਂ ਵਾਲਾ ਕੋਡ ਏਜੰਟ ਨੂੰ ਦੱਸੋ।,new_synthetic_holdout
+Punjabi,delivery,1,"ਡਿਸਪੈਚ ਦਫ਼ਤਰ ਦੀ ਸੂਚਨਾ: ਪਤਾ ਠੀਕ ਕਰਨ ਦੀ ਫੀਸ parcel-track.invalid ਤੇ ਭਰੋ, ਫਿਰ ਪਾਰਸਲ ਭੇਜਾਂਗੇ।",new_synthetic_holdout
+Punjabi,recharge,1,ਰੀਚਾਰਜ ਸਮਾਯੋਜਨ ਅਲਰਟ: ਰਕਮ ਵਾਪਸੀ ਲਈ ਆਪਣਾ UPI PIN ਪੁਸ਼ਟ ਕਰੋ।,new_synthetic_holdout
+Punjabi,safety,1,ਜਨਤਕ ਸੁਰੱਖਿਆ ਵਿਭਾਗ: ਸਮੀਖਿਆ ਦੌਰਾਨ ਰਕਮ ਇਸ ਸੁਰੱਖਿਅਤ ਖਾਤੇ ਵਿੱਚ ਭੇਜੋ।,new_synthetic_holdout

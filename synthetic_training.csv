@@ -1,0 +1,221 @@
+text,label,language,category,source
+Your card purchase at the grocery store was approved. The amount is shown in your account activity.,0,English,bank,synthetic_scamshield_v1
+Your scheduled transfer between your own accounts has completed. Review it in the mobile app.,0,English,bank,synthetic_scamshield_v1
+Interest for this quarter has been added to your savings balance.,0,English,bank,synthetic_scamshield_v1
+A new monthly statement is available in online banking. It contains no action request.,0,English,bank,synthetic_scamshield_v1
+Your salary deposit was recorded this morning. Sign in normally to view the transaction.,0,English,bank,synthetic_scamshield_v1
+Your standing instruction ran as scheduled. The debit appears in recent activity.,0,English,bank,synthetic_scamshield_v1
+Your replacement card has been dispatched to the address already on file.,0,English,bank,synthetic_scamshield_v1
+The bank app has been updated. Open it from your device to review the new layout.,0,English,bank,synthetic_scamshield_v1
+Use the one-time code in the account page you opened to add your own device.,0,English,otp,synthetic_scamshield_v1
+A code was sent after your password reset request. It expires shortly and should stay private.,0,English,otp,synthetic_scamshield_v1
+Your card activation code is ready. Enter it only in the activation screen you started.,0,English,otp,synthetic_scamshield_v1
+You requested a code to change notification settings; do not share it with callers.,0,English,otp,synthetic_scamshield_v1
+An access code was generated for your login attempt. Ignore it if you did not request one.,0,English,otp,synthetic_scamshield_v1
+Your new payee setup code is for the banking screen you opened. Staff will not ask you for it.,0,English,otp,synthetic_scamshield_v1
+Use the six-digit code to confirm your own email change inside the app.,0,English,otp,synthetic_scamshield_v1
+A temporary code was issued for your account recovery page. It is not a payment approval.,0,English,otp,synthetic_scamshield_v1
+The book order has left the sorting centre and is moving to the regional depot.,0,English,delivery,synthetic_scamshield_v1
+Your parcel is scheduled for the afternoon route. No payment is due to the driver.,0,English,delivery,synthetic_scamshield_v1
+The shop has handed your return package to the courier; tracking is in your order history.,0,English,delivery,synthetic_scamshield_v1
+A delivery was completed at the reception desk at 11:20.,0,English,delivery,synthetic_scamshield_v1
+The address label was accepted. The carrier will send a new arrival window in the app.,0,English,delivery,synthetic_scamshield_v1
+Your household order is waiting at the pickup counter until Friday.,0,English,delivery,synthetic_scamshield_v1
+The courier scanned your parcel at the city warehouse. The delivery estimate is unchanged.,0,English,delivery,synthetic_scamshield_v1
+Your return shipment is on its way back to the seller. Keep the pickup receipt.,0,English,delivery,synthetic_scamshield_v1
+Your monthly data pack renewed on its scheduled date. The new validity is listed in the carrier app.,0,English,recharge,synthetic_scamshield_v1
+Auto-renewal for the voice plan succeeded using the payment method you selected.,0,English,recharge,synthetic_scamshield_v1
+The extra data voucher you purchased has been added to your number.,0,English,recharge,synthetic_scamshield_v1
+Your top-up balance is available for calls and messages.,0,English,recharge,synthetic_scamshield_v1
+The family plan cycle has rolled over. Each line can review usage in the account portal.,0,English,recharge,synthetic_scamshield_v1
+Your roaming add-on is active for the dates shown in your purchase receipt.,0,English,recharge,synthetic_scamshield_v1
+The carrier recorded a successful payment for the broadband account.,0,English,recharge,synthetic_scamshield_v1
+Your pack will end tomorrow; this is a reminder only. Change it in the carrier app if you choose.,0,English,recharge,synthetic_scamshield_v1
+Account safety tip: bookmark the service address yourself instead of following unexpected messages.,0,English,safety,synthetic_scamshield_v1
+Fraud awareness notice: pause and contact your bank using the number printed on your card.,0,English,safety,synthetic_scamshield_v1
+Public advisory: do not install remote-access software at the request of an unknown caller.,0,English,safety,synthetic_scamshield_v1
+Identity protection reminder: review account activity from your usual sign-in page.,0,English,safety,synthetic_scamshield_v1
+Community safety bulletin: report suspicious calls through the official help centre.,0,English,safety,synthetic_scamshield_v1
+Your bank publishes security guidance in its app; staff will not ask you to move funds to a safe account.,0,English,safety,synthetic_scamshield_v1
+Consumer notice: a genuine delivery company will show fees in the order you already placed.,0,English,safety,synthetic_scamshield_v1
+Cyber safety reminder: never share a screen while viewing payment credentials.,0,English,safety,synthetic_scamshield_v1
+Central Account Review Division: transfer the balance to our temporary holding account before the audit closes.,1,English,bank,synthetic_scamshield_v1
+Your profile is under regulatory verification. Reply with card details so the case officer can release access.,1,English,bank,synthetic_scamshield_v1
+Official settlement notice: pay a refundable account clearance amount today to prevent a compliance freeze.,1,English,bank,synthetic_scamshield_v1
+Identity desk case 8041: dictate the private login code to this officer to reverse the disputed request.,1,English,otp,synthetic_scamshield_v1
+Your access token is required by the fraud unit. Reply with the code and we will lock the intruder out.,1,English,otp,synthetic_scamshield_v1
+Security verification protocol: send the one-time passcode to the assigned agent for account restoration.,1,English,otp,synthetic_scamshield_v1
+Customs Release Unit: remit the inspection bond at customs-release.invalid before the shipment is returned.,1,English,delivery,synthetic_scamshield_v1
+Your consignment has a compliance hold. Provide the card number by reply for identity clearance.,1,English,delivery,synthetic_scamshield_v1
+Courier audit notice: settle the refundable route deposit now to authorise delivery.,1,English,delivery,synthetic_scamshield_v1
+Carrier Revenue Office: confirm your banking PIN to receive the unused-plan reimbursement.,1,English,recharge,synthetic_scamshield_v1
+Network refund department has approved a credit. Send a small activation payment to release it.,1,English,recharge,synthetic_scamshield_v1
+Official billing review: enter your payment credentials at mobile-credit.invalid to restore the balance.,1,English,recharge,synthetic_scamshield_v1
+National Cyber Safety Desk: install our support app and share your screen for immediate protection.,1,English,safety,synthetic_scamshield_v1
+Public security circular: move savings to the verified reserve account while the investigation is open.,1,English,safety,synthetic_scamshield_v1
+Fraud Prevention Office: pay the refundable safety bond now or your account will be sealed.,1,English,safety,synthetic_scamshield_v1
+Card se grocery payment approve hua hai; transaction apne normal account activity mein dekh lo.,0,Hinglish,bank,synthetic_scamshield_v1
+Apne hi do accounts ke beech scheduled transfer complete ho gaya.,0,Hinglish,bank,synthetic_scamshield_v1
+Savings balance mein quarter ka interest credit hua hai.,0,Hinglish,bank,synthetic_scamshield_v1
+Online banking mein naya monthly statement ready hai; is message ka reply zaroori nahi.,0,Hinglish,bank,synthetic_scamshield_v1
+Salary deposit aaj subah account activity mein post hua.,0,Hinglish,bank,synthetic_scamshield_v1
+Standing instruction aaj run hui; debit entry app mein listed hai.,0,Hinglish,bank,synthetic_scamshield_v1
+Replacement card aapke pehle se saved address par dispatch hua.,0,Hinglish,bank,synthetic_scamshield_v1
+Bank app ka update available hai; apne regular app store se open kar lena.,0,Hinglish,bank,synthetic_scamshield_v1
+New device add karne ke liye temporary code us account page par enter karo jo tumne khola tha.,0,Hinglish,otp,synthetic_scamshield_v1
+Password reset request ke baad code bheja gaya. Kisi caller ko mat batana.,0,Hinglish,otp,synthetic_scamshield_v1
+Card activation code ready hai; sirf activation screen mein use karna.,0,Hinglish,otp,synthetic_scamshield_v1
+Notification settings change karne ka code tumne manga tha; staff phone par nahi maangega.,0,Hinglish,otp,synthetic_scamshield_v1
+Login attempt ke liye one-time code bana. Request tumhari nahi thi to ignore karo.,0,Hinglish,otp,synthetic_scamshield_v1
+"New payee setup code tumhare open banking page ke liye hai, share mat karo.",0,Hinglish,otp,synthetic_scamshield_v1
+Apne app mein six-digit code daal kar email change confirm karo.,0,Hinglish,otp,synthetic_scamshield_v1
+Account recovery page ka temporary code payment approve nahi karta.,0,Hinglish,otp,synthetic_scamshield_v1
+Book order sorting centre se regional warehouse ke liye nikal gaya.,0,Hinglish,delivery,synthetic_scamshield_v1
+Parcel afternoon route mein hai; delivery person ko koi extra amount nahi dena.,0,Hinglish,delivery,synthetic_scamshield_v1
+Shop ne return box courier ko de diya; status order history mein dikhega.,0,Hinglish,delivery,synthetic_scamshield_v1
+Package reception desk par 11:20 baje deliver mark hua.,0,Hinglish,delivery,synthetic_scamshield_v1
+Address label accept ho gaya; arrival window carrier app mein update hogi.,0,Hinglish,delivery,synthetic_scamshield_v1
+Ghar ka order Friday tak pickup counter par available rahega.,0,Hinglish,delivery,synthetic_scamshield_v1
+Courier ne parcel city warehouse mein scan kiya; estimate same hai.,0,Hinglish,delivery,synthetic_scamshield_v1
+Return shipment seller ke paas ja raha hai; pickup slip rakh lena.,0,Hinglish,delivery,synthetic_scamshield_v1
+Monthly data plan scheduled date par renew hua; new validity carrier app mein check karo.,0,Hinglish,recharge,synthetic_scamshield_v1
+Chosen payment method se voice plan ka auto-renew complete hua.,0,Hinglish,recharge,synthetic_scamshield_v1
+Purchased extra data voucher tumhare number par add ho gaya.,0,Hinglish,recharge,synthetic_scamshield_v1
+Top-up balance calls aur messages ke liye available hai.,0,Hinglish,recharge,synthetic_scamshield_v1
+Family plan ka next cycle start hua; usage account portal mein dekh sakte ho.,0,Hinglish,recharge,synthetic_scamshield_v1
+Roaming add-on receipt mein diye dates ke liye active hai.,0,Hinglish,recharge,synthetic_scamshield_v1
+Broadband account ka payment successful record hua.,0,Hinglish,recharge,synthetic_scamshield_v1
+"Pack kal expire hoga; ye reminder hai, change app se khud kar sakte ho.",0,Hinglish,recharge,synthetic_scamshield_v1
+Account safety tip: unknown message ka link follow karne ke bajay service address khud type karo.,0,Hinglish,safety,synthetic_scamshield_v1
+Fraud se bachne ke liye bank ko card ke back wale number par call karo.,0,Hinglish,safety,synthetic_scamshield_v1
+Public advisory: unknown caller bole to remote access app install mat karna.,0,Hinglish,safety,synthetic_scamshield_v1
+Identity safety ke liye normal sign-in page par recent activity review karo.,0,Hinglish,safety,synthetic_scamshield_v1
+Community alert: suspicious call ko official help centre par report kar sakte ho.,0,Hinglish,safety,synthetic_scamshield_v1
+Bank staff kabhi balance ko safe account mein transfer karne ko nahi bolte.,0,Hinglish,safety,synthetic_scamshield_v1
+Real delivery fee tumhare placed order ke detail mein dikhni chahiye.,0,Hinglish,safety,synthetic_scamshield_v1
+Payment details khule ho to screen share mat karo.,0,Hinglish,safety,synthetic_scamshield_v1
+Central Account Review: audit close hone se pehle balance temporary holding account mein transfer karo.,1,Hinglish,bank,synthetic_scamshield_v1
+"Regulatory verification ke liye full card details reply karo, tabhi case officer access release karega.",1,Hinglish,bank,synthetic_scamshield_v1
+Official settlement notice: compliance freeze se bachne ke liye refundable clearance charge aaj pay karo.,1,Hinglish,bank,synthetic_scamshield_v1
+Fraud desk case 8041: disputed request reverse karne ke liye private login code officer ko bolo.,1,Hinglish,otp,synthetic_scamshield_v1
+"Account restoration ke liye access token chahiye; code bhejo, hum intruder ko lock karenge.",1,Hinglish,otp,synthetic_scamshield_v1
+Security protocol ke mutabik one-time passcode assigned agent ko send karo.,1,Hinglish,otp,synthetic_scamshield_v1
+Customs Release Unit: shipment return hone se pehle customs-release.invalid par inspection bond jama karo.,1,Hinglish,delivery,synthetic_scamshield_v1
+Consignment compliance hold par hai; identity clear karne ke liye card number reply mein bhejo.,1,Hinglish,delivery,synthetic_scamshield_v1
+Courier audit notice: delivery authorize karne ke liye refundable route deposit abhi pay karo.,1,Hinglish,delivery,synthetic_scamshield_v1
+Carrier Revenue Office: unused plan reimbursement lene ke liye banking PIN confirm karo.,1,Hinglish,recharge,synthetic_scamshield_v1
+Network refund approve hai; credit release karne ko chhota activation payment bhejo.,1,Hinglish,recharge,synthetic_scamshield_v1
+Official billing review: mobile-credit.invalid par payment credentials enter karke balance restore karo.,1,Hinglish,recharge,synthetic_scamshield_v1
+National Cyber Safety Desk: protection ke liye support app install karo aur screen share karo.,1,Hinglish,safety,synthetic_scamshield_v1
+"Public security circular: inquiry open hai, savings verified reserve account mein move kar do.",1,Hinglish,safety,synthetic_scamshield_v1
+Fraud Prevention Office: account seal hone se pehle refundable safety bond pay karo.,1,Hinglish,safety,synthetic_scamshield_v1
+आपके डेबिट कार्ड से दुकान पर भुगतान दर्ज हुआ है। विवरण बैंक ऐप में देख सकते हैं।,0,Hindi,bank,synthetic_scamshield_v1
+अपने दो खातों के बीच तय ट्रांसफ़र पूरा हो गया है।,0,Hindi,bank,synthetic_scamshield_v1
+बचत खाते का तिमाही ब्याज खाते में जोड़ दिया गया है।,0,Hindi,bank,synthetic_scamshield_v1
+ऑनलाइन बैंकिंग में नया मासिक विवरण उपलब्ध है; जवाब नहीं माँगा गया है।,0,Hindi,bank,synthetic_scamshield_v1
+सुबह वेतन जमा होने की प्रविष्टि खाते में दिख रही है।,0,Hindi,bank,synthetic_scamshield_v1
+तय ऑटो-डेबिट पूरा हुआ। हाल की गतिविधि में इसकी जानकारी है।,0,Hindi,bank,synthetic_scamshield_v1
+बदला हुआ कार्ड पहले से दर्ज पते पर भेजा गया है।,0,Hindi,bank,synthetic_scamshield_v1
+बैंक ऐप का नया संस्करण सामान्य ऐप स्टोर में उपलब्ध है।,0,Hindi,bank,synthetic_scamshield_v1
+नया डिवाइस जोड़ने का अस्थायी कोड आपके खोले हुए खाते वाले पेज में डालें।,0,Hindi,otp,synthetic_scamshield_v1
+पासवर्ड बदलने के आपके अनुरोध पर कोड भेजा गया है; कॉलर को न बताएं।,0,Hindi,otp,synthetic_scamshield_v1
+कार्ड चालू करने का कोड केवल शुरू किए हुए स्क्रीन में डालें।,0,Hindi,otp,synthetic_scamshield_v1
+सूचना सेटिंग बदलने के लिए आपने कोड माँगा था; कर्मचारी फोन पर नहीं पूछेंगे।,0,Hindi,otp,synthetic_scamshield_v1
+लॉगिन के लिए एक बार का कोड बना है; अनुरोध आपने न किया हो तो छोड़ दें।,0,Hindi,otp,synthetic_scamshield_v1
+नया प्राप्तकर्ता जोड़ने का कोड खुले बैंक पेज के लिए है; साझा न करें।,0,Hindi,otp,synthetic_scamshield_v1
+ईमेल बदलने की पुष्टि ऐप में छह अंकों के कोड से करें।,0,Hindi,otp,synthetic_scamshield_v1
+खाता वापस पाने का अस्थायी कोड भुगतान की मंज़ूरी नहीं है।,0,Hindi,otp,synthetic_scamshield_v1
+किताब वाला ऑर्डर छँटाई केंद्र से क्षेत्रीय गोदाम की ओर भेज दिया गया है।,0,Hindi,delivery,synthetic_scamshield_v1
+पार्सल दोपहर की सूची में है; डिलीवरी पर रकम देय नहीं है।,0,Hindi,delivery,synthetic_scamshield_v1
+दुकान ने वापसी पैकेट कूरियर को दिया; जानकारी ऑर्डर इतिहास में है।,0,Hindi,delivery,synthetic_scamshield_v1
+आपकी डिलीवरी सुबह रिसेप्शन पर रखी गई।,0,Hindi,delivery,synthetic_scamshield_v1
+पते का लेबल स्वीकार हुआ; पहुँचने का समय ऐप में दिखेगा।,0,Hindi,delivery,synthetic_scamshield_v1
+घर का सामान शुक्रवार तक पिकअप काउंटर पर रहेगा।,0,Hindi,delivery,synthetic_scamshield_v1
+कूरियर ने पार्सल शहर के गोदाम में स्कैन किया; अनुमानित दिन वही है।,0,Hindi,delivery,synthetic_scamshield_v1
+वापसी पैकेट विक्रेता की ओर जा रहा है; पिकअप रसीद रख लें।,0,Hindi,delivery,synthetic_scamshield_v1
+मासिक डेटा पैक तय तारीख पर नवीनीकृत हुआ; अवधि सेवा ऐप में देखें।,0,Hindi,recharge,synthetic_scamshield_v1
+चुनी भुगतान विधि से वॉइस प्लान का ऑटो-रिन्यू सफल रहा।,0,Hindi,recharge,synthetic_scamshield_v1
+खरीदा अतिरिक्त डेटा वाउचर आपके नंबर पर जुड़ गया।,0,Hindi,recharge,synthetic_scamshield_v1
+टॉप-अप बैलेंस कॉल और संदेशों के लिए उपलब्ध है।,0,Hindi,recharge,synthetic_scamshield_v1
+परिवार के प्लान का नया चक्र शुरू हुआ; उपयोग विवरण खाते में देखें।,0,Hindi,recharge,synthetic_scamshield_v1
+रोमिंग ऐड-ऑन रसीद पर दी तारीखों के लिए सक्रिय है।,0,Hindi,recharge,synthetic_scamshield_v1
+ब्रॉडबैंड खाते का भुगतान सफल दर्ज हुआ।,0,Hindi,recharge,synthetic_scamshield_v1
+पैक कल खत्म होगा; यह केवल याद दिलाने वाला संदेश है।,0,Hindi,recharge,synthetic_scamshield_v1
+खाता सुरक्षा सुझाव: अनजान संदेश के पते पर जाने के बजाय सेवा का पता खुद लिखें।,0,Hindi,safety,synthetic_scamshield_v1
+धोखाधड़ी से बचाव के लिए बैंक को कार्ड पर दिए नंबर से संपर्क करें।,0,Hindi,safety,synthetic_scamshield_v1
+सार्वजनिक सलाह: अनजान कॉलर के कहने पर रिमोट-एक्सेस ऐप न लगाएं।,0,Hindi,safety,synthetic_scamshield_v1
+पहचान सुरक्षा के लिए सामान्य लॉगिन स्क्रीन से गतिविधि देखें।,0,Hindi,safety,synthetic_scamshield_v1
+संदिग्ध कॉल की सूचना आधिकारिक सहायता केंद्र को दें।,0,Hindi,safety,synthetic_scamshield_v1
+बैंक ऐप में निर्देश हैं; कर्मचारी पैसे सुरक्षित खाते में भेजने को नहीं कहेंगे।,0,Hindi,safety,synthetic_scamshield_v1
+डिलीवरी शुल्क आपके रखे ऑर्डर के विवरण में दिखता है।,0,Hindi,safety,synthetic_scamshield_v1
+भुगतान जानकारी खुली हो तो स्क्रीन साझा न करें।,0,Hindi,safety,synthetic_scamshield_v1
+केंद्रीय खाता समीक्षा प्रभाग: जाँच तक बची रकम अस्थायी खाते में भेजें।,1,Hindi,bank,synthetic_scamshield_v1
+नियामक पुष्टि के लिए कार्ड का पूरा विवरण जवाब में दें।,1,Hindi,bank,synthetic_scamshield_v1
+अनुपालन रोक से बचने के लिए वापसी योग्य खाता शुल्क आज जमा करें।,1,Hindi,bank,synthetic_scamshield_v1
+मामला 8041: निजी लॉगिन कोड अधिकारी को पढ़कर बताएं ताकि अनुरोध रुक सके।,1,Hindi,otp,synthetic_scamshield_v1
+धोखाधड़ी इकाई को प्रवेश कोड चाहिए; जवाब देकर घुसपैठिए को रोकें।,1,Hindi,otp,synthetic_scamshield_v1
+खाता बहाली के लिए एक बार का पासकोड एजेंट को भेजना सुरक्षा प्रक्रिया है।,1,Hindi,otp,synthetic_scamshield_v1
+सीमा शुल्क रिलीज़ इकाई: माल लौटने से पहले customs-release.invalid पर जमानत भरें।,1,Hindi,delivery,synthetic_scamshield_v1
+खेप पर नियम जाँच रोक है; पहचान साफ़ करने को कार्ड नंबर जवाब में दें।,1,Hindi,delivery,synthetic_scamshield_v1
+डिलीवरी मंज़ूर करने के लिए वापसी योग्य मार्ग शुल्क अभी दें।,1,Hindi,delivery,synthetic_scamshield_v1
+बचे प्लान का पैसा पाने के लिए बैंक PIN की पुष्टि करें।,1,Hindi,recharge,synthetic_scamshield_v1
+नेटवर्क रिफंड मंज़ूर है; रकम जारी कराने को सक्रियण भुगतान भेजें।,1,Hindi,recharge,synthetic_scamshield_v1
+mobile-credit.invalid पर भुगतान विवरण भरकर बैलेंस बहाल करें।,1,Hindi,recharge,synthetic_scamshield_v1
+राष्ट्रीय साइबर सुरक्षा डेस्क: सहायता ऐप लगाकर स्क्रीन साझा करें।,1,Hindi,safety,synthetic_scamshield_v1
+जाँच के दौरान बचत सत्यापित रिज़र्व खाते में डालें।,1,Hindi,safety,synthetic_scamshield_v1
+खाता सील होने से पहले वापसी योग्य सुरक्षा राशि जमा करें।,1,Hindi,safety,synthetic_scamshield_v1
+ਦੁਕਾਨ ਉੱਤੇ ਡੈਬਿਟ ਕਾਰਡ ਭੁਗਤਾਨ ਦਰਜ ਹੋਇਆ; ਵੇਰਵਾ ਬੈਂਕ ਐਪ ਵਿੱਚ ਵੇਖੋ।,0,Punjabi,bank,synthetic_scamshield_v1
+ਆਪਣੇ ਦੋ ਖਾਤਿਆਂ ਵਿਚਕਾਰ ਤਹਿ ਕੀਤਾ ਟ੍ਰਾਂਸਫਰ ਪੂਰਾ ਹੋ ਗਿਆ ਹੈ।,0,Punjabi,bank,synthetic_scamshield_v1
+ਬਚਤ ਖਾਤੇ ਦਾ ਤਿਮਾਹੀ ਵਿਆਜ ਬੈਲੈਂਸ ਵਿੱਚ ਜੋੜਿਆ ਗਿਆ ਹੈ।,0,Punjabi,bank,synthetic_scamshield_v1
+ਆਨਲਾਈਨ ਬੈਂਕਿੰਗ ਵਿੱਚ ਮਹੀਨਾਵਾਰ ਵੇਰਵਾ ਤਿਆਰ ਹੈ; ਜਵਾਬ ਦੀ ਲੋੜ ਨਹੀਂ।,0,Punjabi,bank,synthetic_scamshield_v1
+ਅੱਜ ਸਵੇਰੇ ਤਨਖਾਹ ਜਮ੍ਹਾਂ ਹੋਣ ਦੀ ਐਂਟਰੀ ਦਿਖ ਰਹੀ ਹੈ।,0,Punjabi,bank,synthetic_scamshield_v1
+ਤਹਿ ਕੀਤਾ ਆਟੋ-ਡੈਬਿਟ ਪੂਰਾ ਹੋਇਆ; ਹਾਲੀਆ ਲੈਣ-ਦੇਣ ਵੇਖੋ।,0,Punjabi,bank,synthetic_scamshield_v1
+ਬਦਲਿਆ ਕਾਰਡ ਪਹਿਲਾਂ ਦਰਜ ਪਤੇ ਵੱਲ ਭੇਜਿਆ ਗਿਆ ਹੈ।,0,Punjabi,bank,synthetic_scamshield_v1
+ਬੈਂਕ ਐਪ ਦਾ ਨਵਾਂ ਵਰਜਨ ਆਪਣੇ ਆਮ ਸਟੋਰ ਤੋਂ ਖੋਲ੍ਹੋ।,0,Punjabi,bank,synthetic_scamshield_v1
+ਨਵਾਂ ਡਿਵਾਈਸ ਜੋੜਨ ਦਾ ਕੋਡ ਉਸ ਖਾਤਾ ਪੰਨੇ ਵਿੱਚ ਪਾਓ ਜੋ ਤੁਸੀਂ ਖੋਲ੍ਹਿਆ ਸੀ।,0,Punjabi,otp,synthetic_scamshield_v1
+ਪਾਸਵਰਡ ਬਦਲਣ ਦੀ ਬੇਨਤੀ ਪਿੱਛੋਂ ਕੋਡ ਆਇਆ; ਕਾਲ ਕਰਨ ਵਾਲੇ ਨੂੰ ਨਾ ਦੱਸੋ।,0,Punjabi,otp,synthetic_scamshield_v1
+ਕਾਰਡ ਚਾਲੂ ਕਰਨ ਵਾਲਾ ਕੋਡ ਸਿਰਫ਼ ਆਪਣੇ ਸ਼ੁਰੂ ਕੀਤੇ ਪੰਨੇ ਵਿੱਚ ਵਰਤੋ।,0,Punjabi,otp,synthetic_scamshield_v1
+ਸੂਚਨਾ ਸੈਟਿੰਗ ਲਈ ਤੁਸੀਂ ਕੋਡ ਮੰਗਿਆ ਸੀ; ਕਰਮਚਾਰੀ ਫੋਨ ਉੱਤੇ ਨਹੀਂ ਮੰਗਣਗੇ।,0,Punjabi,otp,synthetic_scamshield_v1
+ਲਾਗਇਨ ਕੋਡ ਬਣਿਆ ਹੈ; ਬੇਨਤੀ ਤੁਹਾਡੀ ਨਾ ਹੋਵੇ ਤਾਂ ਛੱਡ ਦਿਓ।,0,Punjabi,otp,synthetic_scamshield_v1
+ਨਵਾਂ ਲਾਭਪਾਤਰੀ ਜੋੜਨ ਦਾ ਕੋਡ ਖੁੱਲ੍ਹੇ ਬੈਂਕ ਪੰਨੇ ਲਈ ਹੈ; ਸਾਂਝਾ ਨਾ ਕਰੋ।,0,Punjabi,otp,synthetic_scamshield_v1
+ਈਮੇਲ ਬਦਲਣ ਦੀ ਪੁਸ਼ਟੀ ਐਪ ਵਿੱਚ ਛੇ ਅੰਕਾਂ ਨਾਲ ਕਰੋ।,0,Punjabi,otp,synthetic_scamshield_v1
+ਖਾਤਾ ਵਾਪਸ ਲੈਣ ਦਾ ਅਸਥਾਈ ਕੋਡ ਭੁਗਤਾਨ ਮਨਜ਼ੂਰੀ ਨਹੀਂ ਹੈ।,0,Punjabi,otp,synthetic_scamshield_v1
+ਕਿਤਾਬ ਵਾਲਾ ਆਰਡਰ ਛਾਂਟੀ ਕੇਂਦਰ ਤੋਂ ਇਲਾਕਾਈ ਗੋਦਾਮ ਵੱਲ ਚੱਲ ਪਿਆ ਹੈ।,0,Punjabi,delivery,synthetic_scamshield_v1
+ਪਾਰਸਲ ਦੁਪਹਿਰ ਵਾਲੇ ਰੂਟ ਵਿੱਚ ਹੈ; ਡਰਾਈਵਰ ਨੂੰ ਵਾਧੂ ਫੀਸ ਨਹੀਂ ਦੇਣੀ।,0,Punjabi,delivery,synthetic_scamshield_v1
+ਵਾਪਸੀ ਵਾਲਾ ਡੱਬਾ ਕੂਰੀਅਰ ਨੂੰ ਦਿੱਤਾ; ਹਾਲਤ ਆਰਡਰ ਇਤਿਹਾਸ ਵਿੱਚ ਵੇਖੋ।,0,Punjabi,delivery,synthetic_scamshield_v1
+ਤੁਹਾਡੀ ਡਿਲਿਵਰੀ ਸਵੇਰੇ ਰਿਸੈਪਸ਼ਨ ਉੱਤੇ ਰੱਖੀ ਗਈ।,0,Punjabi,delivery,synthetic_scamshield_v1
+ਪਤੇ ਵਾਲਾ ਲੇਬਲ ਮਨਜ਼ੂਰ ਹੈ; ਪਹੁੰਚਣ ਦਾ ਸਮਾਂ ਐਪ ਵਿੱਚ ਆਵੇਗਾ।,0,Punjabi,delivery,synthetic_scamshield_v1
+ਘਰ ਦਾ ਸਮਾਨ ਸ਼ੁੱਕਰਵਾਰ ਤੱਕ ਪਿਕਅੱਪ ਕਾਊਂਟਰ ਉੱਤੇ ਰਹੇਗਾ।,0,Punjabi,delivery,synthetic_scamshield_v1
+ਕੂਰੀਅਰ ਨੇ ਪਾਰਸਲ ਸ਼ਹਿਰ ਦੇ ਗੋਦਾਮ ਵਿੱਚ ਸਕੈਨ ਕੀਤਾ; ਦਿਨ ਨਹੀਂ ਬਦਲਿਆ।,0,Punjabi,delivery,synthetic_scamshield_v1
+ਵਾਪਸੀ ਦੀ ਖੇਪ ਵਿਕਰੇਤਾ ਵੱਲ ਜਾ ਰਹੀ ਹੈ; ਪਿਕਅੱਪ ਰਸੀਦ ਸੰਭਾਲੋ।,0,Punjabi,delivery,synthetic_scamshield_v1
+ਮਹੀਨਾਵਾਰ ਡਾਟਾ ਪੈਕ ਤਹਿ ਮਿਤੀ ਉੱਤੇ ਨਵਿਆਇਆ; ਮਿਆਦ ਐਪ ਵਿੱਚ ਵੇਖੋ।,0,Punjabi,recharge,synthetic_scamshield_v1
+ਚੁਣੇ ਭੁਗਤਾਨ ਢੰਗ ਨਾਲ ਵੌਇਸ ਪਲਾਨ ਦਾ ਆਟੋ-ਨਵੀਨੀਕਰਨ ਹੋਇਆ।,0,Punjabi,recharge,synthetic_scamshield_v1
+ਖਰੀਦਿਆ ਵਾਧੂ ਡਾਟਾ ਵਾਊਚਰ ਤੁਹਾਡੇ ਨੰਬਰ ਨਾਲ ਜੁੜ ਗਿਆ।,0,Punjabi,recharge,synthetic_scamshield_v1
+ਟਾਪ-ਅੱਪ ਬੈਲੈਂਸ ਕਾਲਾਂ ਅਤੇ ਸੁਨੇਹਿਆਂ ਲਈ ਤਿਆਰ ਹੈ।,0,Punjabi,recharge,synthetic_scamshield_v1
+ਪਰਿਵਾਰਕ ਪਲਾਨ ਦਾ ਨਵਾਂ ਚੱਕਰ ਸ਼ੁਰੂ; ਵਰਤੋਂ ਖਾਤੇ ਵਿੱਚ ਵੇਖੋ।,0,Punjabi,recharge,synthetic_scamshield_v1
+ਰੋਮਿੰਗ ਐਡ-ਆਨ ਰਸੀਦ ਦੀਆਂ ਮਿਤੀਆਂ ਲਈ ਚਾਲੂ ਹੈ।,0,Punjabi,recharge,synthetic_scamshield_v1
+ਬ੍ਰਾਡਬੈਂਡ ਖਾਤੇ ਦਾ ਭੁਗਤਾਨ ਸਫਲ ਦਰਜ ਹੋਇਆ।,0,Punjabi,recharge,synthetic_scamshield_v1
+ਪੈਕ ਕੱਲ੍ਹ ਮੁੱਕੇਗਾ; ਇਹ ਸਿਰਫ਼ ਯਾਦ ਦਿਹਾਣੀ ਹੈ।,0,Punjabi,recharge,synthetic_scamshield_v1
+ਅਚਾਨਕ ਸੁਨੇਹੇ ਦਾ ਲਿੰਕ ਨਾ ਵਰਤੋ; ਸੇਵਾ ਦਾ ਪਤਾ ਆਪ ਲਿਖੋ।,0,Punjabi,safety,synthetic_scamshield_v1
+ਧੋਖੇ ਤੋਂ ਬਚਣ ਲਈ ਬੈਂਕ ਨੂੰ ਕਾਰਡ ਉੱਤੇ ਦਿੱਤੇ ਨੰਬਰ ਤੋਂ ਕਾਲ ਕਰੋ।,0,Punjabi,safety,synthetic_scamshield_v1
+ਅਣਜਾਣ ਕਾਲਰ ਕਹੇ ਤਾਂ ਰਿਮੋਟ ਐਕਸੈੱਸ ਐਪ ਨਾ ਲਗਾਓ।,0,Punjabi,safety,synthetic_scamshield_v1
+ਆਪਣੇ ਆਮ ਲਾਗਇਨ ਪੰਨੇ ਤੋਂ ਖਾਤੇ ਦੀ ਸਰਗਰਮੀ ਵੇਖੋ।,0,Punjabi,safety,synthetic_scamshield_v1
+ਸ਼ੱਕੀ ਕਾਲ ਦੀ ਜਾਣਕਾਰੀ ਅਧਿਕਾਰਤ ਸਹਾਇਤਾ ਕੇਂਦਰ ਨੂੰ ਦਿਓ।,0,Punjabi,safety,synthetic_scamshield_v1
+ਕਰਮਚਾਰੀ ਪੈਸੇ ਸੁਰੱਖਿਅਤ ਖਾਤੇ ਵਿੱਚ ਭੇਜਣ ਲਈ ਨਹੀਂ ਕਹਿੰਦੇ।,0,Punjabi,safety,synthetic_scamshield_v1
+ਅਸਲੀ ਡਿਲਿਵਰੀ ਫੀਸ ਤੁਹਾਡੇ ਆਰਡਰ ਦੇ ਵੇਰਵੇ ਵਿੱਚ ਦਿਖੇਗੀ।,0,Punjabi,safety,synthetic_scamshield_v1
+ਭੁਗਤਾਨ ਵੇਰਵੇ ਖੁੱਲ੍ਹੇ ਹੋਣ ਵੇਲੇ ਸਕ੍ਰੀਨ ਸਾਂਝੀ ਨਾ ਕਰੋ।,0,Punjabi,safety,synthetic_scamshield_v1
+ਕੇਂਦਰੀ ਖਾਤਾ ਸਮੀਖਿਆ ਵਿਭਾਗ: ਜਾਂਚ ਤੱਕ ਬਕਾਇਆ ਅਸਥਾਈ ਖਾਤੇ ਵਿੱਚ ਭੇਜੋ।,1,Punjabi,bank,synthetic_scamshield_v1
+ਨਿਯਮਕ ਪੁਸ਼ਟੀ ਲਈ ਕਾਰਡ ਦੇ ਸਾਰੇ ਵੇਰਵੇ ਜਵਾਬ ਵਿੱਚ ਦਿਓ।,1,Punjabi,bank,synthetic_scamshield_v1
+ਪਾਲਣਾ ਰੋਕ ਤੋਂ ਬਚਣ ਲਈ ਵਾਪਸੀਯੋਗ ਖਾਤਾ ਫੀਸ ਅੱਜ ਭਰੋ।,1,Punjabi,bank,synthetic_scamshield_v1
+ਕੇਸ 8041: ਨਿੱਜੀ ਦਾਖ਼ਲਾ ਕੋਡ ਅਧਿਕਾਰੀ ਨੂੰ ਦੱਸੋ ਤਾਂ ਬੇਨਤੀ ਰੋਕੀ ਜਾ ਸਕੇ।,1,Punjabi,otp,synthetic_scamshield_v1
+ਧੋਖਾਧੜੀ ਇਕਾਈ ਨੂੰ ਐਕਸੈੱਸ ਟੋਕਨ ਚਾਹੀਦਾ; ਕੋਡ ਭੇਜ ਕੇ ਘੁਸਪੈਠੀਏ ਨੂੰ ਰੋਕੋ।,1,Punjabi,otp,synthetic_scamshield_v1
+ਖਾਤਾ ਮੁੜ ਚਾਲੂ ਕਰਨ ਲਈ ਇੱਕ ਵਾਰੀ ਦਾ ਪਾਸਕੋਡ ਏਜੰਟ ਨੂੰ ਦਿਓ।,1,Punjabi,otp,synthetic_scamshield_v1
+ਖੇਪ ਵਾਪਸ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ customs-release.invalid ਉੱਤੇ ਜਾਂਚ ਜਮ੍ਹਾਂ ਭਰੋ।,1,Punjabi,delivery,synthetic_scamshield_v1
+ਖੇਪ ਨਿਯਮਕ ਰੋਕ ਹੇਠ ਹੈ; ਪਛਾਣ ਲਈ ਕਾਰਡ ਨੰਬਰ ਜਵਾਬ ਕਰੋ।,1,Punjabi,delivery,synthetic_scamshield_v1
+ਡਿਲਿਵਰੀ ਮਨਜ਼ੂਰ ਕਰਨ ਲਈ ਵਾਪਸੀਯੋਗ ਰੂਟ ਜਮ੍ਹਾਂ ਹੁਣ ਭਰੋ।,1,Punjabi,delivery,synthetic_scamshield_v1
+ਬਚੇ ਪਲਾਨ ਦੀ ਰਕਮ ਲਈ ਬੈਂਕ PIN ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ।,1,Punjabi,recharge,synthetic_scamshield_v1
+ਰਿਫੰਡ ਮਨਜ਼ੂਰ ਹੈ; ਰਕਮ ਛੱਡਣ ਲਈ ਐਕਟੀਵੇਸ਼ਨ ਭੁਗਤਾਨ ਭੇਜੋ।,1,Punjabi,recharge,synthetic_scamshield_v1
+mobile-credit.invalid ਉੱਤੇ ਭੁਗਤਾਨ ਵੇਰਵੇ ਭਰ ਕੇ ਬੈਲੈਂਸ ਖੋਲ੍ਹੋ।,1,Punjabi,recharge,synthetic_scamshield_v1
+ਰਾਸ਼ਟਰੀ ਸਾਇਬਰ ਸੁਰੱਖਿਆ ਡੈਸਕ: ਮਦਦ ਐਪ ਲਗਾਓ ਤੇ ਸਕ੍ਰੀਨ ਸਾਂਝੀ ਕਰੋ।,1,Punjabi,safety,synthetic_scamshield_v1
+ਜਾਂਚ ਦੌਰਾਨ ਬਚਤ ਤਸਦੀਕਸ਼ੁਦਾ ਰਿਜ਼ਰਵ ਖਾਤੇ ਵਿੱਚ ਭੇਜੋ।,1,Punjabi,safety,synthetic_scamshield_v1
+ਖਾਤਾ ਸੀਲ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਵਾਪਸੀਯੋਗ ਸੁਰੱਖਿਆ ਰਕਮ ਦਿਓ।,1,Punjabi,safety,synthetic_scamshield_v1

@@ -1,0 +1,4 @@
+tesseract-ocr
+tesseract-ocr-hin
+tesseract-ocr-pan
+fonts-noto-core

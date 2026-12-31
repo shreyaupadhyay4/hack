@@ -1,0 +1,12 @@
+{
+  "holdout_rows": 40,
+  "language_rows": {
+    "English": 10,
+    "Hindi": 10,
+    "Punjabi": 10,
+    "Hinglish": 10
+  },
+  "model": "model.joblib",
+  "status": "not_evaluated",
+  "load_error": "ImportError: DLL load failed while importing _vector_sentinel: An Application Control policy has blocked this file."
+}
