@@ -24,6 +24,11 @@ def run_app(*, demo=False):
     return test.run()
 
 
+def test_upload_button_hides_raw_material_icon_name():
+    source = Path(app.__file__).read_text(encoding="utf-8")
+    assert '[data-testid="stFileUploaderDropzone"] button [data-testid="stIconMaterial"]{display:none!important}' in source
+
+
 def click(test, label):
     language_aliases = {
         "EN": "English", "हिं": "हिन्दी", "ਪੰ": "ਪੰਜਾਬੀ",

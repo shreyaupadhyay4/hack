@@ -541,6 +541,7 @@ def main():
     [data-testid="stFileUploaderDropzone"]{min-height:48px!important;padding:.2rem .55rem!important}
     [data-testid="stFileUploaderDropzone"] [data-testid="stFileUploaderDropzoneInstructions"],[data-testid="stFileUploaderDropzone"] small{display:none!important}
     [data-testid="stFileUploaderDropzone"] button{min-height:34px!important;padding:.25rem .8rem!important;border-radius:9px!important}
+    [data-testid="stFileUploaderDropzone"] button [data-testid="stIconMaterial"]{display:none!important}
     .stButton button,[data-testid="stLinkButton"] a{box-sizing:border-box;max-width:100%;background:rgba(22,31,61,.86)!important;color:#daf9ff!important;border:1px solid rgba(97,220,255,.44)!important;min-height:2.55rem;height:auto;white-space:normal;overflow-wrap:anywhere;border-radius:12px!important;font-weight:650;letter-spacing:.025em;box-shadow:0 8px 20px rgba(5,8,28,.25)!important;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
     :focus-visible{outline:2px solid #8ff4ff!important;outline-offset:2px}
     .stButton button:hover,[data-testid="stLinkButton"] a:hover{border-color:#7af0ff!important;box-shadow:0 0 20px rgba(66,202,255,.2)!important;transform:translateY(-1px)}
