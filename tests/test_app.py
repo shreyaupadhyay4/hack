@@ -25,6 +25,11 @@ def run_app(*, demo=False):
 
 
 def click(test, label):
+    language_aliases = {"EN": "English", "हिं": "हिन्दी", "ਪੰ": "ਪੰਜਾਬੀ"}
+    if label in language_aliases:
+        test.selectbox[0].select(language_aliases[label]).run()
+        assert not test.exception
+        return test
     next(button for button in test.button if button.label == label).click().run()
     assert not test.exception
     return test
@@ -123,22 +128,6 @@ def test_read_aloud_uses_localized_verdict_and_hides_without_matching_voice(lang
     assert "startsWith(prefix)" in markup
     assert text["verdict_review"] in markup
     assert text["next_review"] in markup
-
-
-@pytest.mark.parametrize("language,button", [("English", "EN"), ("हिन्दी", "हिं"), ("ਪੰਜਾਬੀ", "ਪੰ")])
-def test_large_text_toggle_is_translated_and_changes_display_styles(language, button):
-    test = run_app()
-    click(test, button)
-    text = app.TEXT[language]
-    source = Path(app.__file__).read_text(encoding="utf-8")
-    assert '.st-key-large_text [data-testid="stCheckbox"] label[data-baseweb="checkbox"]' in source
-    large_toggle = next(item for item in test.checkbox if item.label == text["large_text"])
-    assert not large_toggle.value
-    large_toggle.check().run()
-    assert any("font-size:1.2rem" in str(item.value) for item in test.markdown)
-    large_toggle = next(item for item in test.checkbox if item.label == text["large_text"])
-    large_toggle.uncheck().run()
-    assert not any("font-size:1.2rem" in str(item.value) for item in test.markdown)
 
 
 @pytest.mark.parametrize("language,button", [("English", "EN"), ("हिन्दी", "हिं"), ("ਪੰਜਾਬੀ", "ਪੰ")])
@@ -324,8 +313,8 @@ def test_format_and_model_results_keep_expected_result_shapes(text, expected):
 
 def test_complaint_inputs_and_download_button_render_valid_pdf():
     test = run_app()
-    assert test.selectbox[0].label == app.TEXT["English"]["channel"]
-    test.selectbox[0].select(app.TEXT["English"]["email"]).run()
+    channel_select = next(item for item in test.selectbox if item.label == app.TEXT["English"]["channel"])
+    channel_select.select(app.TEXT["English"]["email"]).run()
     from datetime import date
     test.date_input[0].set_value(date(2026, 12, 30)).run()
     test.number_input[0].set_value(1200).run()
@@ -377,3 +366,13 @@ def test_pdf_generation_and_ui_emergency_action():
     source = Path(app.__file__).read_text(encoding="utf-8")
     assert 'href="tel:1930"' in source
     assert 't["step_five"]' in source
+
+
+def test_language_dropdown_and_emergency_action_stay_in_document_flow():
+    test = run_app()
+    assert any(item.key == "lang" for item in test.selectbox)
+    source = Path(app.__file__).read_text(encoding="utf-8")
+    emergency_css = source[source.index(".emergency-fab{"):source.index("@media(prefers-reduced-motion")]
+    assert "position:static" in emergency_css
+    assert "position:fixed" not in emergency_css
+    assert "st-key-language-switch" not in source

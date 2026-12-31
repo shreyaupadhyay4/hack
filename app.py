@@ -21,6 +21,20 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent
 MAX_MESSAGE_LENGTH = 5000
 
+OCR_LANG = {"English": "eng", "हिन्दी": "eng+hin", "ਪੰਜਾਬੀ": "eng+pan", "বাংলা": "eng+ben", "मराठी": "eng+mar", "தமிழ்": "eng+tam", "తెలుగు": "eng+tel"}
+
+def pdf_font_candidates(language):
+    fonts = {
+        "English": [],
+        "हिन्दी": ["NotoSansDevanagari-Regular.ttf", "Nirmala.ttf", "Nirmala.ttc"],
+        "ਪੰਜਾਬੀ": ["NotoSansGurmukhi-Regular.ttf", "Nirmala.ttf", "Nirmala.ttc"],
+        "বাংলা": ["NotoSansBengali-Regular.ttf"],
+        "मराठी": ["NotoSansDevanagari-Regular.ttf", "Nirmala.ttf", "Nirmala.ttc"],
+        "தமிழ்": ["NotoSansTamil-Regular.ttf"],
+        "తెలుగు": ["NotoSansTelugu-Regular.ttf"],
+    }
+    return [path for name in fonts.get(language, []) for path in (Path("/usr/share/fonts/truetype/noto") / name, Path("C:/Windows/Fonts") / name)]
+
 st.set_page_config(page_title="ScamShield", page_icon="🛡️", layout="centered", initial_sidebar_state="collapsed")
 
 TEXT = {
@@ -140,14 +154,6 @@ SPEECH_TEXT = [
 for _language, _words in zip(TEXT, SPEECH_TEXT):
     TEXT[_language].update(_words)
 
-LARGE_TEXT_TEXT = [
-    {"large_text": "Large text"},
-    {"large_text": "बड़ा टेक्स्ट"},
-    {"large_text": "ਵੱਡਾ ਲਿਖਤ"},
-]
-for _language, _words in zip(TEXT, LARGE_TEXT_TEXT):
-    TEXT[_language].update(_words)
-
 QUIZ_TEXT = [
     {
         "quiz_title": "Spot the scam · sample exercise", "quiz_intro": "These are made-up practice messages, not reports about real people or events. Choose the best answer for each one.",
@@ -209,6 +215,15 @@ QUIZ_TEXT = [
 ]
 for _language, _words in zip(TEXT, QUIZ_TEXT):
     TEXT[_language].update(_words)
+
+for _language, _label in zip(TEXT, ("Message", "संदेश", "ਸੁਨੇਹਾ")):
+    TEXT[_language]["message_label"] = _label
+TEXT["English"]["sample_scam_text"] = "Sample only: Your bank KYC expires today. Verify at https://bank-login.example or the account will be blocked."
+TEXT["English"]["sample_bank_text"] = "Sample only: Your monthly bank statement is ready. Open your bank's official app to review recent activity."
+TEXT[list(TEXT)[1]]["sample_scam_text"] = "नमूना: आपका बैंक KYC आज समाप्त हो रहा है। खाते को बंद होने से बचाने के लिए आधिकारिक ऐप में जाँचें।"
+TEXT[list(TEXT)[1]]["sample_bank_text"] = "नमूना: आपका मासिक बैंक विवरण तैयार है। हाल की गतिविधि देखने के लिए बैंक का आधिकारिक ऐप खोलें।"
+TEXT[list(TEXT)[2]]["sample_scam_text"] = "ਨਮੂਨਾ: ਤੁਹਾਡਾ ਬੈਂਕ KYC ਅੱਜ ਖਤਮ ਹੋ ਰਿਹਾ ਹੈ। ਖਾਤਾ ਬੰਦ ਹੋਣ ਤੋਂ ਬਚਾਉਣ ਲਈ ਅਧਿਕਾਰਤ ਐਪ ਵਿੱਚ ਜਾਂਚੋ।"
+TEXT[list(TEXT)[2]]["sample_bank_text"] = "ਨਮੂਨਾ: ਤੁਹਾਡਾ ਮਹੀਨਾਵਾਰ ਬੈਂਕ ਸਟੇਟਮੈਂਟ ਤਿਆਰ ਹੈ। ਹਾਲੀਆ ਲੈਣ-ਦੇਣ ਦੇਖਣ ਲਈ ਬੈਂਕ ਦੀ ਅਧਿਕਾਰਤ ਐਪ ਖੋਲ੍ਹੋ।"
 
 
 @st.cache_resource
@@ -481,7 +496,7 @@ def speech_button_html(verdict, next_step, lang, read_label, stop_label):
           if(window.speechSynthesis.speaking){{window.speechSynthesis.cancel();button.textContent={read_label_json};return;}}
           const utterance=new SpeechSynthesisUtterance(text);
           utterance.voice=voice;
-          utterance.lang=voice.lang;
+    utterance.lang=voice.lang;
           utterance.onend=()=>button.textContent={read_label_json};
           utterance.onerror=()=>button.textContent={read_label_json};
           button.textContent={stop_label_json};
@@ -511,10 +526,8 @@ def main():
     :focus-visible{outline:2px solid #8ff4ff!important;outline-offset:2px}
     .stButton button:hover,[data-testid="stLinkButton"] a:hover{border-color:#7af0ff!important;box-shadow:0 0 20px rgba(66,202,255,.2)!important;transform:translateY(-1px)}
     .stButton button[kind="primary"]{background:linear-gradient(105deg,#66f0ee,#9a8cff 105%)!important;color:#081326!important;border:0!important;min-height:3.45rem;font-size:1.08rem;font-weight:850;letter-spacing:.12em;box-shadow:0 0 22px rgba(83,222,255,.25),0 10px 30px rgba(58,49,143,.32)!important}
-    .st-key-language-switch [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;justify-content:flex-end!important;gap:.35rem!important}
-    .st-key-language-switch [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:0 0 42px!important;width:42px!important;max-width:42px!important;min-width:0!important}
-    .st-key-language-switch [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]:first-child{flex:1 1 auto!important;width:auto!important;max-width:none!important}
-    .st-key-language-switch .stButton button{min-height:2.15rem;padding:.12rem .38rem;font-size:.77rem;border-radius:9px!important}
+    .st-key-language-dropdown{display:flex;justify-content:flex-end}
+    .st-key-language-dropdown [data-testid="stSelectbox"]{max-width:190px;margin-left:auto}
     .result{box-sizing:border-box;max-width:100%;padding:1rem 1.1rem;border:1px solid rgba(105,216,255,.31);border-left-width:5px;border-radius:15px;background:rgba(16,21,44,.82);margin:.75rem 0;box-shadow:0 16px 40px rgba(2,4,18,.24);backdrop-filter:blur(14px);animation:result-enter .24s ease-out both}
     @keyframes result-enter{from{opacity:.6;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
     .result h2{margin:.1rem 0 .55rem;color:#f2f6ff;font-size:1.35rem}.result p{margin:0;overflow-wrap:anywhere;color:#cad7f2}
@@ -527,49 +540,26 @@ def main():
     [data-testid="stSpinner"]::after{content:"";display:block;height:3px;width:100%;border-radius:4px;background:linear-gradient(90deg,transparent,#72f1ff,transparent);box-shadow:0 0 13px rgba(88,229,255,.8);animation:scan 1.35s ease-in-out infinite}
     @keyframes scan{0%{transform:scaleX(.12);transform-origin:left;opacity:.45}50%{transform:scaleX(1);transform-origin:left;opacity:1}100%{transform:scaleX(.12);transform-origin:right;opacity:.45}}
     [data-testid="stExpander"],[data-testid="stAlert"],[data-testid="stRadio"],[data-testid="stCheckbox"]{background:rgba(14,19,39,.68)!important;border:1px solid rgba(97,220,255,.25)!important;border-radius:14px!important;color:#edf4ff!important}
-    .emergency-fab{position:fixed;z-index:10000;bottom:12px;left:calc(50% - 350px);width:700px;box-sizing:border-box;padding:15px;text-align:center;border-radius:14px;background:linear-gradient(105deg,#71f1ed,#a590ff);color:#091326!important;font-weight:850;letter-spacing:.08em;text-decoration:none;box-shadow:0 0 28px rgba(79,196,255,.32)}
-    @media(max-width:760px){.emergency-fab{left:12px;width:calc(100% - 24px);max-width:calc(100% - 24px)}.block-container{padding:.55rem .72rem 5.25rem}.stTextArea textarea{min-height:120px!important}.brand{letter-spacing:.07em;margin:.35rem 0 .75rem}}
+    .emergency-fab{display:block;position:static;z-index:auto;width:100%;max-width:700px;box-sizing:border-box;margin:1rem auto;padding:15px;text-align:center;border-radius:14px;background:linear-gradient(105deg,#71f1ed,#a590ff);color:#091326!important;font-weight:850;letter-spacing:.08em;text-decoration:none;box-shadow:0 0 28px rgba(79,196,255,.32);overflow-wrap:anywhere}
+    @media(max-width:760px){.block-container{padding:.55rem .72rem 1rem}.stTextArea textarea{min-height:120px!important}.brand{letter-spacing:.07em;margin:.35rem 0 .75rem}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
     </style>""", unsafe_allow_html=True)
     demo = st.query_params.get("demo") == "1"
     lang = st.session_state.get("lang", "English")
     if lang not in TEXT:
         lang = "English"
-    with st.container(key="language-switch"):
-        spacer, en_col, hi_col, pa_col = st.columns([7, 1, 1, 1], gap="small")
-        if en_col.button("EN", type="primary" if lang == "English" else "secondary", key="lang-en", use_container_width=True):
-            lang = "English"
-        if hi_col.button("\u0939\u093f\u0902", type="primary" if lang == list(TEXT)[1] else "secondary", key="lang-hi", use_container_width=True):
-            lang = list(TEXT)[1]
-        if pa_col.button("\u0a2a\u0a70", type="primary" if lang == list(TEXT)[2] else "secondary", key="lang-pa", use_container_width=True):
-            lang = list(TEXT)[2]
-        st.session_state["lang"] = lang
+    with st.container(key="language-dropdown"):
+        _, language_col = st.columns([4, 1.5], gap="small")
+        lang = language_col.selectbox("Language", list(TEXT), index=list(TEXT).index(lang), format_func=lambda code: code, label_visibility="collapsed", key="lang")
     t = TEXT[lang]
     upload_action = json.dumps(t["upload_action"], ensure_ascii=False)
     st.markdown(f'<style>[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p{{font-size:0!important}}[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p::after{{content:{upload_action};font-size:.875rem}}</style>', unsafe_allow_html=True)
-    large_text = st.checkbox(t["large_text"], key="large_text")
-    st.markdown("""<style>
-    .st-key-large_text [data-testid="stCheckbox"] label[data-baseweb="checkbox"] > span:first-child > div {display:none!important}
-    .st-key-large_text [data-testid="stCheckbox"] label[data-baseweb="checkbox"] > span:first-child {width:0!important;margin:0!important}
-    </style>""", unsafe_allow_html=True)
-    if large_text:
-        st.markdown("""<style>
-        [data-testid="stAppViewContainer"] p,
-        [data-testid="stAppViewContainer"] label,
-        [data-testid="stAppViewContainer"] button,
-        [data-testid="stAppViewContainer"] input,
-        [data-testid="stAppViewContainer"] textarea,
-        [data-testid="stAppViewContainer"] [data-baseweb="select"] {font-size:1.2rem!important;line-height:1.55!important}
-        [data-testid="stAppViewContainer"] h1 {font-size:2.35rem!important;line-height:1.2!important}
-        [data-testid="stAppViewContainer"] h2 {font-size:1.8rem!important;line-height:1.3!important}
-        [data-testid="stAppViewContainer"] small {font-size:1rem!important}
-        </style>""", unsafe_allow_html=True)
     st.markdown('<div class="brand">&#x1F6E1;&#xFE0F; SCAMSHIELD</div>', unsafe_allow_html=True)
     model, threshold = load_model()
     if demo:
         st.caption(t["sample_tag"])
-        sample_scam = "Sample only: Your bank KYC expires today. Verify at https://bank-login.example or the account will be blocked."
-        sample_bank = "Sample only: Your monthly bank statement is ready. Open your bank's official app to review recent activity."
+        sample_scam = t["sample_scam_text"]
+        sample_bank = t["sample_bank_text"]
         sample_cols = st.columns(3)
         sample_cols[0].button(t["sample_scam"], use_container_width=True, on_click=set_demo_text, args=(sample_scam, "scam"))
         sample_cols[1].button(t["sample_bank"], use_container_width=True, on_click=set_demo_text, args=(sample_bank, "bank"))
@@ -609,7 +599,7 @@ def main():
                     st.success(t["quiz_correct"].format(reason=reason))
                 else:
                     st.info(t["quiz_wrong"].format(answer=expected, reason=reason))
-    message = st.text_area("Message", height=155, max_chars=MAX_MESSAGE_LENGTH + 1, placeholder=t["placeholder"], label_visibility="collapsed", key="message")
+    message = st.text_area(t["message_label"], height=155, max_chars=MAX_MESSAGE_LENGTH + 1, placeholder=t["placeholder"], label_visibility="collapsed", key="message")
     uploaded = st.file_uploader(t["upload"], type=["png", "jpg", "jpeg", "webp"], label_visibility="visible")
     message_to_check = message
     screenshot_seconds = 0.0
@@ -663,7 +653,7 @@ def main():
                     if not shutil.which("tesseract"):
                         st.caption(t["ocr_missing"])
                     else:
-                        extracted = pytesseract.image_to_string(Image.open(io.BytesIO(image_data)), lang="eng+hin+pan")
+                        extracted = pytesseract.image_to_string(Image.open(io.BytesIO(image_data)), lang=OCR_LANG[lang])
                         if len(extracted) > MAX_MESSAGE_LENGTH:
                             st.warning(t["too_long"])
                             message_to_check = extracted
@@ -759,12 +749,7 @@ def main():
         amount = st.number_input(t["amount"], min_value=0, step=100)
         notes = st.text_area(t["notes"], max_chars=1500)
         try:
-            if lang == list(TEXT)[1]:
-                font_candidates = [Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"), Path("C:/Windows/Fonts/Nirmala.ttf"), Path("C:/Windows/Fonts/Nirmala.ttc")]
-            elif lang == list(TEXT)[2]:
-                font_candidates = [Path("/usr/share/fonts/truetype/noto/NotoSansGurmukhi-Regular.ttf"), Path("C:/Windows/Fonts/Nirmala.ttf"), Path("C:/Windows/Fonts/Nirmala.ttc")]
-            else:
-                font_candidates = []
+            font_candidates = pdf_font_candidates(lang)
             font = next((path for path in font_candidates if path.exists()), None)
             if lang != "English" and font is None:
                 raise ValueError(t["pdf_font_missing"])

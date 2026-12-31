@@ -1,7 +1,8 @@
 FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    tesseract-ocr tesseract-ocr-hin tesseract-ocr-pan fonts-noto-core \
+    tesseract-ocr tesseract-ocr-hin tesseract-ocr-pan tesseract-ocr-ben \
+    tesseract-ocr-mar tesseract-ocr-tam tesseract-ocr-tel fonts-noto-core \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
