@@ -4,8 +4,8 @@
   "status": "not_evaluated",
   "promotion_rule": "candidate false alarms must be lower and missed scams must not increase",
   "load_errors": {
-    "before": "ImportError: DLL load failed while importing _vector_sentinel: An Application Control policy has blocked this file.",
-    "after": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\shrey\\\\OneDrive\\\\Desktop\\\\hack\\\\scamshield\\\\model.candidate.joblib'"
+    "before": "ImportError",
+    "after": "FileNotFoundError"
   },
   "decision": "keep existing model; comparison was not possible",
   "messages_not_evaluated": [

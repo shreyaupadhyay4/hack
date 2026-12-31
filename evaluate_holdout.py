@@ -1,5 +1,6 @@
 import csv
 import json
+import logging
 import os
 import shutil
 import tempfile
@@ -19,6 +20,11 @@ def load_bundle(path):
     if isinstance(value, dict) and "model" in value:
         return value["model"], float(value.get("threshold", 0.5))
     return value, 0.5
+
+
+def safe_error_summary(error):
+    """Return a portable error label without embedding local filesystem paths."""
+    return type(error).__name__
 
 
 def counts(rows, probabilities, threshold):
@@ -74,7 +80,8 @@ def main():
         try:
             loaded[name] = load_bundle(path)
         except Exception as exc:
-            errors[name] = f"{type(exc).__name__}: {exc}"
+            logging.exception("Unable to load %s model bundle from %s", name, path)
+            errors[name] = safe_error_summary(exc)
     if errors:
         report["load_errors"] = errors
         report["decision"] = "keep existing model; comparison was not possible"

@@ -130,6 +130,8 @@ def test_large_text_toggle_is_translated_and_changes_display_styles(language, bu
     test = run_app()
     click(test, button)
     text = app.TEXT[language]
+    source = Path(app.__file__).read_text(encoding="utf-8")
+    assert '.st-key-large_text [data-testid="stCheckbox"] label[data-baseweb="checkbox"]' in source
     large_toggle = next(item for item in test.checkbox if item.label == text["large_text"])
     assert not large_toggle.value
     large_toggle.check().run()

@@ -46,16 +46,13 @@ Offline behavior and remaining machine requirements:
 
 Open `http://localhost:8501/?demo=1` for the explicitly marked sample scam, sample bank alert, and synthetic UPI QR. The sample UPI recipient is not a real payment destination.
 
-## Streamlit Community Cloud
+## Deploy to Render with Docker
 
-1. Push this project folder to a GitHub repository. Include `app.py`, `model.joblib`, `requirements.txt`, `packages.txt`, `.streamlit/config.toml`, `README.md`, and `tests/`. Keep `.env`, virtual environments, and private data out of the repository.
-2. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) and choose **Create app**.
-3. Select the repository, branch, and `app.py` as the main file path.
-4. In **Advanced settings**, choose Python 3.14 to match the tested environment.
-5. Deploy. Community Cloud reads Python packages from `requirements.txt` and system packages from `packages.txt`.
-6. After deployment, open the app and check both the normal route and `?demo=1`. Review the app logs if the model or OCR data fails to load.
+The `Dockerfile` uses Python 3.12, installs Tesseract with English, Hindi, and Punjabi data, installs the pinned Python dependencies, and starts Streamlit on Render's `PORT` at `0.0.0.0`. It also installs Noto fonts for Hindi and Punjabi complaint PDFs. `.dockerignore` keeps `.env`, local data, model evaluation files, backups, and virtual environments out of the build context while retaining `app.py`, `model.joblib`, `common.py`, and `.streamlit/config.toml`.
 
-See Streamlit’s current [dependency file guidance](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies) and [deployment steps](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
+Before pushing, check `git status` and confirm `.env` and local data are ignored. In Render, choose **New > Web Service**, connect the repository, select **Docker**, choose a plan, and deploy. The Dockerfile supplies the start command. No app runtime secrets are required; `ADAPTION_API_KEY` is only used by the separate training utility.
+
+For a local image check, run `docker build -t scamshield .` and `docker run --rm -p 10000:10000 -e PORT=10000 scamshield`. Render's Free web services spin down after 15 minutes without inbound traffic, and their local filesystem is ephemeral; feedback and history in this app are session-only.
 
 ## Recorded model evaluation
 
@@ -80,7 +77,7 @@ In this workspace the comparison is currently blocked: Windows Application Contr
 ## Known limits
 
 - Model output depends on a compatible scikit-learn runtime. On this Windows machine, Application Control blocked a scikit-learn compiled extension during model loading. The app handles that failure and shows a short unavailable message; local model predictions on this machine could not be verified.
-- Community Cloud deployment itself has not been performed from this workspace. The Cloud build and its Tesseract packages still need a deployment smoke check.
+- Render deployment itself has not been performed from this workspace. The Docker image still needs a deployment smoke check.
 - Screenshot OCR requires the Tesseract executable and all three language packs. If they are absent or the image cannot be read, the app gives a short error and accepts typed text instead.
 - Streamlit owns the uploader’s accessible button name and date-picker controls. The visible upload action is translated, while its screen-reader name can remain “Upload”; calendar chrome follows Streamlit/browser locale behavior.
 - Domain lookalike checks are lexical hints only. They do not query reputation, ownership, or destination content.

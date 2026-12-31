@@ -1,10 +1,14 @@
 .env
 .env.*
+.streamlit/secrets.toml
 .git
 .venv
 .fresh-test-venv
 __pycache__
 .pytest_cache
+history.json
+queue.csv
+*feedback*
 data
 qa
 *.bak

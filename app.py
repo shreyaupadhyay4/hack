@@ -548,6 +548,10 @@ def main():
     upload_action = json.dumps(t["upload_action"], ensure_ascii=False)
     st.markdown(f'<style>[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p{{font-size:0!important}}[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p::after{{content:{upload_action};font-size:.875rem}}</style>', unsafe_allow_html=True)
     large_text = st.checkbox(t["large_text"], key="large_text")
+    st.markdown("""<style>
+    .st-key-large_text [data-testid="stCheckbox"] label[data-baseweb="checkbox"] > span:first-child > div {display:none!important}
+    .st-key-large_text [data-testid="stCheckbox"] label[data-baseweb="checkbox"] > span:first-child {width:0!important;margin:0!important}
+    </style>""", unsafe_allow_html=True)
     if large_text:
         st.markdown("""<style>
         [data-testid="stAppViewContainer"] p,
