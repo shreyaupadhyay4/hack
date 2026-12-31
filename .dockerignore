@@ -8,7 +8,11 @@ __pycache__
 .pytest_cache
 history.json
 queue.csv
-*feedback*
+*feedback*.csv
+*feedback*.json
+*feedback*.db
+*feedback*.sqlite*
+user-feedback*
 data
 qa
 *.bak

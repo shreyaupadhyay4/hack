@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+from fnmatch import fnmatchcase
 
 from evaluate_holdout import safe_error_summary
 
@@ -18,6 +19,7 @@ def test_docker_runtime_contains_app_dependencies_and_excludes_local_secrets():
     assert "opencv-python-headless==5.1.0.95" in requirements
     assert "reportlab==5.2.0" in requirements
     assert "uharfbuzz==0.57.0" in requirements
+    assert "psycopg[binary]==3.3.11" in requirements
 
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "FROM python:3.12-slim" in dockerfile
@@ -41,6 +43,11 @@ def test_docker_runtime_contains_app_dependencies_and_excludes_local_secrets():
     assert "common.py" not in ignored
     assert ".streamlit" not in ignored
     assert "translations.py" not in ignored
+    assert "*feedback*" not in ignored
+    assert "*feedback*.csv" in ignored
+    assert "*feedback*.json" in ignored
+    assert not any(fnmatchcase("feedback_store.py", pattern) for pattern in ignored)
+    assert not any(fnmatchcase("feedback_copy.py", pattern) for pattern in ignored)
 
 
 def test_evaluation_report_error_summary_does_not_include_local_paths():

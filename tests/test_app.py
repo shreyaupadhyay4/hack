@@ -1,6 +1,8 @@
 import io
 import logging
 from pathlib import Path
+import sys
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
@@ -15,6 +17,11 @@ class FixedProbabilityModel:
 
     def predict_proba(self, _messages):
         return [[1 - self.probability, self.probability]]
+
+
+def test_feedback_copy_covers_all_languages_without_english_fallbacks():
+    assert set(app.FEEDBACK_COPY) == set(app.TEXT)
+    assert all(set(copy) == {"consent", "saved_database", "saved_session", "save_failed"} for copy in app.FEEDBACK_COPY.values())
 
 
 def run_app(*, demo=False):
@@ -331,7 +338,7 @@ def test_user_supplied_html_is_escaped_in_result():
     assert payload not in result_markup
 
 
-def test_feedback_button_requires_consent_then_saves_masked_feedback():
+def test_feedback_button_requires_consent_then_saves_anonymous_category_only():
     test = run_app()
     test.text_area[0].set_value("OTP is 12345, contact https://example.com")
     click(test, "Check")
@@ -342,12 +349,38 @@ def test_feedback_button_requires_consent_then_saves_masked_feedback():
     assert not test.session_state.get("feedback")
     assert test.info
 
-    next(item for item in test.checkbox if item.label == app.TEXT["English"]["consent"]).check().run()
+    next(item for item in test.checkbox if item.label == app.FEEDBACK_COPY["English"]["consent"]).check().run()
     click(test, "Save feedback")
     saved = test.session_state["feedback"][-1]
-    assert saved["choice"] == app.TEXT["English"]["feedback_options"][0]
-    assert "12345" not in saved["message"]
-    assert "https://example.com" not in saved["message"]
+    assert saved == {"choice_code": "incorrect_warning", "language_code": 0}
+    assert "message" not in saved
+
+
+def test_database_feedback_receives_only_category_and_language(monkeypatch):
+    captured = []
+
+    class Cursor:
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def execute(self, _statement, parameters=None):
+            if parameters:
+                captured.append(parameters)
+
+    class Connection:
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def cursor(self): return Cursor()
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test.invalid/test")
+    monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=lambda *_args, **_kwargs: Connection()))
+    test = run_app()
+    test.text_area[0].set_value("OTP is 12345, contact https://example.com")
+    click(test, "Check")
+    click(test, "Wrong result?")
+    next(item for item in test.checkbox if item.label == app.FEEDBACK_COPY["English"]["consent"]).check().run()
+    click(test, "Save feedback")
+    assert captured == [("incorrect_warning", "English")]
+    assert any(app.FEEDBACK_COPY["English"]["saved_database"] in str(item.value) for item in test.success)
 
 
 def test_demo_buttons_fill_text_and_render_sample_qr_editor():
@@ -395,6 +428,22 @@ def test_real_qr_with_no_payload_and_with_upi_payload():
     assert not link.exception
     assert any(field.label == app.TEXT["English"]["qr_link"] for field in link.text_input)
     assert any(field.value == "https://example.org/verify" for field in link.text_input)
+
+
+def test_small_qr_in_large_webp_screenshot_is_decoded():
+    import cv2
+    import numpy as np
+
+    payload = "upi://pay?pa=demo.receiver%40sample&pn=Demo%20Recipient&am=25.00&cu=INR"
+    qr = cv2.QRCodeEncoder_create().encode(payload)
+    screenshot = np.full((800, 1200, 3), 245, dtype=np.uint8)
+    side = 80
+    x, y = (1200 - side) // 2, (800 - side) // 2
+    screenshot[y:y + side, x:x + side] = cv2.resize(qr, (side, side), interpolation=cv2.INTER_NEAREST)[:, :, None]
+    uploaded = io.BytesIO()
+    Image.fromarray(screenshot).save(uploaded, format="WEBP", quality=75)
+
+    assert app.decode_qr(io.BytesIO(uploaded.getvalue())) == payload
 
 
 @pytest.mark.parametrize("language", ["বাংলা", "मराठी", "தமிழ்", "తెలుగు"])

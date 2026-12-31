@@ -12,6 +12,10 @@ __pycache__/
 *.bak*
 *.zip*
 history.json
-*feedback*
+*feedback*.csv
+*feedback*.json
+*feedback*.db
+*feedback*.sqlite*
+user-feedback*
 
 *venv*/

@@ -10,7 +10,7 @@ ScamShield is a small Streamlit app for reviewing suspicious messages and paymen
 - QR images are decoded locally with OpenCV. UPI QR data can show its payee label, UPI ID, and requested amount; the displayed payee name is explicitly unverified. Link QR data shows the host. The app does not open decoded links.
 - Link text is parsed locally to show the hostname and identify known shorteners, literal IP hosts, and possible brand lookalikes.
 - Screenshot OCR uses Tesseract with English, Hindi, and Punjabi language data. Text is editable before checking.
-- History and feedback stay in Streamlit session state. Feedback is kept only after consent and common numbers and IDs are masked.
+- History stays in Streamlit session state. After consent, only a feedback category and selected language are stored in Render Postgres when `DATABASE_URL` is configured; otherwise that anonymous feedback stays in the current session. Scan text, URLs, UPI IDs, QR payloads, OCR text, and images are not written to the database.
 - A fixed 1930 action and first-10-minutes checklist remain available on the page.
 
 ## Setup and run
@@ -26,6 +26,12 @@ streamlit run app.py
 ```
 
 On Linux or macOS, activate with `source .venv/bin/activate`. Install Tesseract plus the `eng`, `hin`, and `pan` trained data before running OCR. Streamlit Community Cloud installs these through `packages.txt`.
+
+## Optional persistent feedback storage
+
+The app stores feedback only after the user checks the consent box. With `DATABASE_URL` set, it writes the selected feedback category and interface language to the `scamshield_feedback` table in PostgreSQL. It never stores the scan input, payment details, decoded QR, or uploaded image. Without a database URL, it keeps the same anonymous feedback in session state only.
+
+For Render, create a Postgres database in the same region as the web service, then add its internal connection URL to the web service as `DATABASE_URL`. Keep that URL in Render's environment settings; do not commit it. The app creates its small feedback table when the first consented feedback is saved.
 
 ## Offline laptop demo
 

@@ -4,6 +4,7 @@ import hashlib
 import ipaddress
 import logging
 import math
+import os
 import time
 from difflib import SequenceMatcher
 import re
@@ -18,6 +19,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image
 from translations import CATALOGS
+from feedback_copy import FEEDBACK_COPY
+from feedback_store import save_feedback
 
 ROOT = Path(__file__).resolve().parent
 MAX_MESSAGE_LENGTH = 5000
@@ -388,6 +391,27 @@ def decode_qr(upload):
         return ""
     detector = cv2.QRCodeDetector()
     payload, _, _ = detector.detectAndDecode(image)
+    if not payload:
+        detected, points = detector.detect(image)
+        if detected and points is not None:
+            corners = points.reshape(-1, 2)
+            left, top = corners.min(axis=0)
+            right, bottom = corners.max(axis=0)
+            padding = max(12, int(max(right - left, bottom - top) * 0.25))
+            left = max(0, int(left) - padding)
+            top = max(0, int(top) - padding)
+            right = min(image.shape[1], int(right) + padding)
+            bottom = min(image.shape[0], int(bottom) + padding)
+            crop = image[top:bottom, left:right]
+            if crop.size:
+                for scale in (2, 3, 4):
+                    if crop.shape[0] * crop.shape[1] * scale * scale > 8_000_000:
+                        break
+                    enlarged = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+                    enlarged = cv2.copyMakeBorder(enlarged, 24, 24, 24, 24, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+                    payload, _, _ = detector.detectAndDecode(enlarged)
+                    if payload:
+                        break
     if not payload and min(image.shape[:2]) < 180:
         scale = max(2, min(8, 180 // max(1, min(image.shape[:2]))))
         image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
@@ -748,12 +772,23 @@ def main():
         if st.button(t["feedback"], use_container_width=True): st.session_state["feedback_open"] = True
         if st.session_state.get("feedback_open"):
             choice = st.radio(t["feedback"], t["feedback_options"], horizontal=True)
-            consent = st.checkbox(t["consent"])
+            feedback_copy = FEEDBACK_COPY[lang]
+            consent = st.checkbox(feedback_copy["consent"])
             if st.button(t["send"]):
                 if consent:
-                    st.session_state.setdefault("feedback", []).append({"choice": choice, "message": mask(st.session_state.get("checked_message", ""))})
-                    st.success(t["feedback_saved"])
-                else: st.info(t["consent"])
+                    choice_code = ("incorrect_warning", "missed_risk", "other")[t["feedback_options"].index(choice)]
+                    language_code = tuple(TEXT).index(lang)
+                    try:
+                        if os.environ.get("DATABASE_URL"):
+                            save_feedback(choice_code, lang)
+                            st.success(feedback_copy["saved_database"])
+                        else:
+                            st.session_state.setdefault("feedback", []).append({"choice_code": choice_code, "language_code": language_code})
+                            st.success(feedback_copy["saved_session"])
+                    except Exception as error:
+                        logging.error("Feedback database insert failed (%s)", type(error).__name__)
+                        st.error(feedback_copy["save_failed"])
+                else: st.info(feedback_copy["consent"])
     st.divider()
     st.markdown(f'<a class="emergency-fab" href="tel:1930">{html.escape(t["action_call"])}</a>', unsafe_allow_html=True)
     with st.expander(t["checklist"]):
