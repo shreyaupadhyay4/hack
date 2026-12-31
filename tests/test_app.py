@@ -262,6 +262,25 @@ def test_screenshot_upload_uses_localized_ocr_unavailable_message(language, monk
     assert any(app.TEXT[language]["ocr_missing"] in str(item.value) for item in test.caption)
 
 
+def test_ocr_failure_is_logged_and_shows_localized_message(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(app.shutil, "which", lambda _name: "tesseract")
+    logged = []
+    monkeypatch.setattr(app.logging, "exception", lambda *args: logged.append(args[0]))
+
+    def fail_ocr(*_args, **_kwargs):
+        raise RuntimeError("simulated OCR failure")
+
+    monkeypatch.setitem(sys.modules, "pytesseract", SimpleNamespace(image_to_string=fail_ocr))
+    test = run_app()
+    test.file_uploader[0].upload("blank.png", png_bytes(), "image/png").run()
+    assert not test.exception
+    assert "OCR failed for uploaded image" in logged
+    assert any(app.TEXT["English"]["image_bad"] in str(item.value) for item in test.caption)
+
+
 def test_result_clears_when_input_changes_and_preserves_model_result():
     test = run_app()
     test.text_area[0].set_value("Please review this message")
@@ -273,6 +292,17 @@ def test_result_clears_when_input_changes_and_preserves_model_result():
 
     test.text_area[0].set_value("A different message")
     test.run()
+    assert "result" not in test.session_state
+
+
+def test_result_clears_when_screenshot_changes_but_ocr_cannot_read(monkeypatch):
+    monkeypatch.setattr(app.shutil, "which", lambda _name: None)
+    test = run_app()
+    test.text_area[0].set_value("Please review this message")
+    click(test, "Check")
+    assert "result" in test.session_state
+    test.file_uploader[0].upload("blank.png", png_bytes(), "image/png").run()
+    assert not test.exception
     assert "result" not in test.session_state
 
 
@@ -360,6 +390,19 @@ def test_real_qr_with_no_payload_and_with_upi_payload():
     assert not link.exception
     assert any(field.label == app.TEXT["English"]["qr_link"] for field in link.text_input)
     assert any(field.value == "https://example.org/verify" for field in link.text_input)
+
+
+@pytest.mark.parametrize("language", ["বাংলা", "मराठी", "தமிழ்", "తెలుగు"])
+def test_new_language_qr_labels_and_details_render(language):
+    test = run_app()
+    select_language(test, language)
+    payload = "upi://pay?pa=demo.receiver%40sample&pn=Demo%20Recipient&am=25.00&cu=INR"
+    test.file_uploader[0].upload("payment.png", qr_png(payload), "image/png").run()
+    assert not test.exception
+    text = app.TEXT[language]
+    assert any(field.label == text["qr_upi"] for field in test.text_input)
+    assert any(text["payee"] in str(item.value) for item in test.markdown)
+    assert any(text["unverified"] in str(item.value) for item in test.caption)
 
 
 def test_high_risk_result_exposes_report_and_feedback_actions():

@@ -624,9 +624,9 @@ def main():
     screenshot_seconds = 0.0
     image_data = uploaded.getvalue() if uploaded else st.session_state.get("demo_qr_bytes") if demo else None
     is_sample_qr = not uploaded and demo and bool(image_data)
+    image_key = hashlib.sha256(image_data).hexdigest()[:12] if image_data else None
     if image_data:
         image_started = time.perf_counter()
-        image_key = hashlib.sha256(image_data).hexdigest()[:12]
         qr_payload = ""
         image_error_key = validate_image(image_data)
         image_problem = t[image_error_key] if image_error_key else None
@@ -640,6 +640,7 @@ def main():
             except ImportError:
                 st.caption(t["qr_missing"])
             except Exception:
+                logging.exception("QR decode failed for uploaded image")
                 st.warning(t["image_bad"])
             if qr_payload:
                 details = qr_details(qr_payload)
@@ -683,12 +684,15 @@ def main():
                 except ImportError:
                     st.caption(t["ocr_missing"])
                 except Exception:
+                    logging.exception("OCR failed for uploaded image")
                     st.caption(t["image_bad"])
         screenshot_seconds = time.perf_counter() - image_started
     prior_message = st.session_state.get("checked_message")
-    if prior_message is not None and message_to_check.strip() != prior_message:
+    prior_image_key = st.session_state.get("checked_image_key")
+    if prior_message is not None and (message_to_check.strip() != prior_message or image_key != prior_image_key):
         st.session_state.pop("result", None)
         st.session_state.pop("checked_message", None)
+        st.session_state.pop("checked_image_key", None)
         st.session_state.pop("feedback_open", None)
     if st.button(t["check"], type="primary", use_container_width=True):
         candidate = message_to_check.strip()
@@ -702,6 +706,7 @@ def main():
             result["elapsed_seconds"] = time.perf_counter() - check_started + screenshot_seconds
             st.session_state["result"] = result
             st.session_state["checked_message"] = candidate
+            st.session_state["checked_image_key"] = image_key
             history = st.session_state.setdefault("history", [])
             history.insert(0, {"at": datetime.now().strftime("%H:%M"), "result_key": result["verdict_key"], "message": mask(candidate)[:100]})
             del history[10:]
@@ -736,9 +741,8 @@ def main():
         components.html(speech_button_html(t[result["verdict_key"]], t[next_key], lang, t["read_aloud"], t["stop_reading"]), height=58)
         if result.get("risk"):
             st.link_button(t["action_site"], "https://cybercrime.gov.in", use_container_width=True)
-            copy_label = json.dumps(t["action_copy"], ensure_ascii=False)
             copy_text = json.dumps(t["family"], ensure_ascii=False)
-            components.html(f"""<button id="copy-warning" style="width:100%;min-height:54px;border-radius:14px;border:1px solid #3b5574;background:#14263d;color:#edf6ff;font-size:16px;font-weight:700;cursor:pointer">{t['action_copy']}</button>
+            components.html(f"""<button id="copy-warning" style="width:100%;min-height:54px;border-radius:14px;border:1px solid #3b5574;background:#14263d;color:#edf6ff;font-size:16px;font-weight:700;cursor:pointer">{html.escape(t['action_copy'])}</button>
             <script>const b=document.getElementById('copy-warning'); b.onclick=async()=>{{try{{await navigator.clipboard.writeText({copy_text});b.textContent={json.dumps(t['copied'], ensure_ascii=False)};}}catch(e){{b.textContent={json.dumps(t['copy_unavailable'], ensure_ascii=False)};}}}};</script>""", height=65)
         if st.button(t["feedback"], use_container_width=True): st.session_state["feedback_open"] = True
         if st.session_state.get("feedback_open"):
@@ -759,7 +763,7 @@ def main():
         st.write(t["step_five"])
     if st.session_state.get("history"):
         with st.expander(t["history"]):
-            for row in st.session_state["history"]: st.write(f'{row["at"]} · {TEXT[lang].get(row.get("result_key"), row.get("result", ""))} · {row["message"]}')
+            for row in st.session_state["history"]: st.write(f'{row["at"]} · {TEXT[lang].get(row.get("result_key"), t["reason_unclear"])} · {row["message"]}')
             if st.button(t["clear"]): st.session_state["history"] = []; st.rerun()
     with st.expander(t["complaint"]):
         st.caption(t["privacy_note"])
@@ -776,6 +780,9 @@ def main():
             st.download_button(t["download"], data, "complaint.pdf", "application/pdf", use_container_width=True)
         except ImportError: st.error(t["pdf_missing"])
         except ValueError as error: st.error(str(error))
+        except Exception:
+            logging.exception("Unable to generate complaint PDF")
+            st.error(t["pdf_missing"])
 
 
 if __name__ == "__main__": main()

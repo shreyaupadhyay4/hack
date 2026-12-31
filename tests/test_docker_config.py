@@ -23,6 +23,10 @@ def test_docker_runtime_contains_app_dependencies_and_excludes_local_secrets():
     assert "FROM python:3.12-slim" in dockerfile
     assert "tesseract-ocr-hin" in dockerfile
     assert "tesseract-ocr-pan" in dockerfile
+    assert "tesseract-ocr-ben" in dockerfile
+    assert "tesseract-ocr-mar" in dockerfile
+    assert "tesseract-ocr-tam" in dockerfile
+    assert "tesseract-ocr-tel" in dockerfile
     assert "fonts-noto-core" in dockerfile
     assert "${PORT:-10000}" in dockerfile
 
@@ -36,6 +40,7 @@ def test_docker_runtime_contains_app_dependencies_and_excludes_local_secrets():
     assert "model.joblib" not in ignored
     assert "common.py" not in ignored
     assert ".streamlit" not in ignored
+    assert "translations.py" not in ignored
 
 
 def test_evaluation_report_error_summary_does_not_include_local_paths():
