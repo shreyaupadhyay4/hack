@@ -215,7 +215,7 @@ def test_each_language_dropdown_renders_translated_controls_and_result(language,
     test = run_app()
     select_language(test, language)
     assert test.session_state["lang"] == language
-    assert test.file_uploader[0].label == app.TEXT[language]["upload"]
+    assert test.file_uploader[0].label == app.MONEY_DIRECTION_COPY[language]["scan_upload"]
     assert any(item.label == app.TEXT[language]["check"] for item in test.button)
     assert any(item.label == app.TEXT[language]["checklist"] for item in test.expander)
     assert any(item.label == app.TEXT[language]["call_mode"] for item in test.expander)
@@ -554,9 +554,49 @@ def test_xray_renders_localized_timeline_for_high_scam_result(language):
     assert any(copy["title"] in str(item.value) for item in test.markdown)
     assert any(copy["timeline_title"] in str(item.value) for item in test.markdown)
     assert any(copy["stop"] in str(item.value) for item in test.markdown)
+    assert sum(copy["pattern"] in str(item.value) for item in test.markdown) == 1
     trick_label = app.TEXT[language]["reason_map"]["Urgent pressure"]
     next(button for button in test.button if button.label == trick_label).click().run()
     assert any(copy["explanations"]["urgency"] in str(item.value) for item in test.caption)
+
+
+def test_result_screen_order_and_requested_message_examples():
+    examples = (
+        ("Urgent! Your SBI account is blocked. Update KYC now: https://sbi-kyc-update.xyz", 0.9, True),
+        ("Your monthly bank statement is ready. Open your bank's official app to view it.", 0.1, False),
+        ("The blue mug is on the kitchen shelf.", 0.1, False),
+    )
+    for message, probability, show_xray in examples:
+        result = app.inspect(message, FixedProbabilityModel(probability), 0.423, "English")
+        test = AppTest.from_file(str(Path(app.__file__)), default_timeout=30)
+        test.session_state["lang"] = "English"
+        test.session_state["message"] = message
+        test.session_state["checked_message"] = message
+        test.session_state["checked_image_key"] = None
+        test.session_state["checked_language"] = "English"
+        test.session_state["result"] = result
+        test.run()
+        assert not test.exception
+        rendered = [str(item.value) for item in test.markdown]
+        if show_xray:
+            expected = (app.TEXT["English"]["threat"], app.TEXT["English"]["reasons"], "class=\"result-next\"", "class=\"result\"", app.XRAY_COPY["English"]["title"], app.XRAY_COPY["English"]["timeline_title"])
+            positions = [next(i for i, value in enumerate(rendered) if token in value) for token in expected]
+            assert positions == sorted(positions)
+            assert sum(app.XRAY_COPY["English"]["pattern"] in value for value in rendered) == 1
+        else:
+            assert not any(app.XRAY_COPY["English"]["title"] in value for value in rendered)
+            assert not any(app.XRAY_COPY["English"]["timeline_title"] in value for value in rendered)
+        assert not any("Check took" in value or "seconds" in value for value in rendered)
+
+
+@pytest.mark.parametrize("language", list(app.TEXT))
+def test_result_warning_and_review_action_are_localized(language):
+    assert app.TEXT[language]["no_safe"]
+    assert app.TEXT[language]["next_review"]
+    if language == "English":
+        assert app.TEXT[language]["no_safe"] == "This check can be wrong."
+        assert app.TEXT[language]["next_review"] == "Don't click or pay yet. Check through the official app or website."
+    assert app.TEXT[language]["next_risk"]
 
 
 def test_xray_shows_no_timeline_for_bank_alert_or_safety_advisory():

@@ -253,6 +253,18 @@ for _language, _catalog in CATALOGS.items():
     _validate_translation_shape(TEXT["English"], _catalog, _language)
     TEXT[_language] = _catalog
 
+RESULT_COPY_OVERRIDES = {
+    "English": {"no_safe": "This check can be wrong.", "next_review": "Don't click or pay yet. Check through the official app or website."},
+    "हिन्दी": {"no_safe": "यह जाँच गलत हो सकती है।", "next_review": "अभी क्लिक या भुगतान न करें। आधिकारिक ऐप या वेबसाइट से जाँचें।"},
+    "ਪੰਜਾਬੀ": {"no_safe": "ਇਹ ਜਾਂਚ ਗਲਤ ਹੋ ਸਕਦੀ ਹੈ।", "next_review": "ਹਾਲੇ ਕਲਿੱਕ ਜਾਂ ਭੁਗਤਾਨ ਨਾ ਕਰੋ। ਅਧਿਕਾਰਤ ਐਪ ਜਾਂ ਵੈੱਬਸਾਈਟ ਰਾਹੀਂ ਜਾਂਚੋ।"},
+    "বাংলা": {"no_safe": "এই যাচাই ভুল হতে পারে।", "next_review": "এখনই ক্লিক বা টাকা দেবেন না। সরকারি অ্যাপ বা ওয়েবসাইটে যাচাই করুন।"},
+    "मराठी": {"no_safe": "ही तपासणी चुकीची असू शकते।", "next_review": "आत्ता क्लिक किंवा पैसे देऊ नका. अधिकृत अॅप किंवा वेबसाइटवर तपासा."},
+    "தமிழ்": {"no_safe": "இந்தச் சரிபார்ப்பு தவறாக இருக்கலாம்.", "next_review": "இப்போது கிளிக் செய்யவோ பணம் செலுத்தவோ வேண்டாம். அதிகாரப்பூர்வ செயலி அல்லது இணையதளத்தில் சரிபார்க்கவும்."},
+    "తెలుగు": {"no_safe": "ఈ తనిఖీ తప్పు కావచ్చు.", "next_review": "ఇప్పుడే క్లిక్ చేయవద్దు లేదా చెల్లించవద్దు. అధికారిక యాప్ లేదా వెబ్‌సైట్‌లో తనిఖీ చేయండి."},
+}
+for _language, _copy in RESULT_COPY_OVERRIDES.items():
+    TEXT[_language].update(_copy)
+
 NAV_TEXT = {
     language: {"home": ("Home", "मुख्य पृष्ठ", "ਮੁੱਖ ਪੰਨਾ", "মূল পাতা", "मुख्य पृष्ठ", "முகப்பு", "హోమ్")[index],
                "response": ("Scam response center", "धोखाधड़ी के बाद मदद", "ਧੋਖਾਧੜੀ ਤੋਂ ਬਾਅਦ ਮਦਦ", "প্রতারণার পর করণীয়", "फसवणुकीनंतर काय करावे", "மோசடிக்குப் பிறகு என்ன செய்வது", "మోసం జరిగిన తర్వాత చేయాల్సినవి")[index],
@@ -651,6 +663,26 @@ def confirmation_widget_key(prefix, value):
     return f"{prefix}_{fingerprint}"
 
 
+def set_money_direction_choice(scope, choice):
+    st.session_state[f"money_direction_selected_{scope}"] = choice
+
+
+def money_direction_animation(details, lang, frozen=False, amount=None):
+    copy = MONEY_DIRECTION_COPY[lang]
+    upi_id = str(details.get("upi_id", ""))
+    amount = str(details.get("amount", "") if amount is None else amount).strip()
+    amount_text = f'{copy["amount"]}: {amount}' if amount else copy["amount_missing"]
+    summary = copy["flow_summary"].format(upi_id=upi_id, amount=amount or copy["amount_missing"])
+    frozen_class = " money-flow-frozen" if frozen else ""
+    return (
+        f'<section class="money-flow{frozen_class}" role="img" aria-label="{html.escape(summary, quote=True)}">'
+        f'<div class="money-flow-nodes"><strong>{html.escape(copy["flow_you"])}</strong>'
+        f'<strong class="money-flow-target">{html.escape(upi_id)}</strong></div>'
+        '<div class="money-flow-track"><span class="money-flow-coin" aria-hidden="true">₹</span></div>'
+        f'<div class="money-flow-amount">{html.escape(amount_text)}</div></section>'
+    )
+
+
 def render_money_direction(details, lang, source_image=None):
     copy = MONEY_DIRECTION_COPY[lang]
     scope = hashlib.sha256(f'{details["upi_id"]}\0{details.get("amount", "")}\0{details.get("payee", "")}'.encode("utf-8")).hexdigest()[:16]
@@ -659,22 +691,39 @@ def render_money_direction(details, lang, source_image=None):
         for key in list(st.session_state):
             if key.startswith("money_direction_"):
                 st.session_state.pop(key, None)
-    choice_key = f"money_direction_choice_{lang}_{scope}"
-    for key in list(st.session_state):
-        if key.startswith("money_direction_choice_") and key != choice_key:
-            st.session_state.pop(key, None)
     st.session_state["money_direction_scope"] = scope
-    selected = st.selectbox(
-        copy["question"], [copy["receive"], copy["pay"], copy["unsure"]],
-        index=None, key=choice_key,
-    )
+    selected = st.session_state.get(f"money_direction_selected_{scope}")
+    st.subheader(copy["question"])
+    with st.container(key="money_direction_choices"):
+        for choice_key in ("receive", "pay", "unsure"):
+            st.button(
+                copy[choice_key], key=f"money_direction_button_{scope}_{choice_key}",
+                on_click=set_money_direction_choice, args=(scope, choice_key),
+                type="primary" if selected == choice_key else "secondary",
+                use_container_width=True,
+            )
     st.caption(copy["app_note"])
     amount = details.get("amount", "")
     amount_confirmed = False
     payee_confirmed = False
-    if selected in (copy["receive"], copy["unsure"]):
-        st.error(copy["stop"])
-    elif selected == copy["pay"]:
+    if selected in ("receive", "pay", "unsure"):
+        flow_amount = st.session_state.get(f"money_direction_amount_{scope}", amount) if selected == "pay" else amount
+        st.markdown(
+            money_direction_animation(details, lang, frozen=selected in ("receive", "unsure"), amount=flow_amount),
+            unsafe_allow_html=True,
+        )
+    if selected in ("receive", "unsure"):
+        st.markdown(
+            f'<section class="money-stop-card"><h2>{html.escape(copy["stop_heading"])}</h2>'
+            f'<p>{html.escape(copy["stop"])}</p></section>',
+            unsafe_allow_html=True,
+        )
+        trust_message = copy["trust_message"].format(
+            direction=copy[selected], upi_id=details["upi_id"], amount=amount.strip() or copy["amount_missing"],
+        )
+        trust_url = "https://wa.me/?" + urlencode({"text": trust_message})
+        st.link_button(copy["trust_button"], trust_url, use_container_width=True)
+    elif selected == "pay":
         st.markdown(f'**{copy["payee"]}**')
         st.code(details["upi_id"], language=None)
         st.warning(copy["name_unverified"])
@@ -695,12 +744,12 @@ def render_money_direction(details, lang, source_image=None):
             key=confirmation_widget_key(f"money_direction_amount_confirmed_{scope}", amount),
         )
     if st.button(copy["already_paid"], key=f"money_direction_paid_{scope}", use_container_width=True):
-        if selected == copy["pay"]:
+        if selected == "pay":
             amount = st.session_state.get(f"money_direction_amount_{scope}", amount)
             amount_confirmed = bool(amount_confirmed and amount.strip())
         st.session_state["golden_prefill"] = {
             "upi_id": details["upi_id"], "amount": amount.strip(),
-            "amount_confirmed": amount_confirmed, "upi_confirmed": bool(payee_confirmed and selected == copy["pay"]),
+            "amount_confirmed": amount_confirmed, "upi_confirmed": bool(payee_confirmed and selected == "pay"),
             "source_label": GOLDEN_HOUR_COPY[lang]["source_qr" if source_image else "source_link"],
             "bytes": source_image,
         }
@@ -977,14 +1026,27 @@ def main():
     .threat{font:700 .85rem monospace;letter-spacing:.06em;padding:.65rem .8rem;border-radius:10px;margin:.6rem 0}
     .threat-high{background:rgba(131,31,64,.36);color:#ffafc3}.threat-review{background:rgba(125,83,29,.3);color:#ffe0a2}.threat-clear{background:rgba(23,108,105,.25);color:#a3f5e5}
     .domain{font-family:monospace;color:#8ff4ff;font-weight:700;overflow-wrap:anywhere}
+    .scan-card{box-sizing:border-box;width:100%;margin:1rem 0 .55rem;padding:1.1rem 1.15rem;border:1px solid rgba(93,235,255,.55);border-radius:18px;background:linear-gradient(125deg,rgba(42,202,220,.17),rgba(131,92,240,.16)),rgba(13,18,40,.9);box-shadow:0 14px 38px rgba(13,31,80,.28)}
+    .scan-card h2{margin:0 0 .3rem;color:#f1fbff;font-size:clamp(1.3rem,5vw,1.8rem);letter-spacing:.01em}.scan-card p{margin:0;color:#cbdcf5;overflow-wrap:anywhere}
+    .st-key-money_direction_choices .stButton button{min-height:3.5rem;padding:.65rem 1rem;font-size:1.04rem;font-weight:750;white-space:normal;line-height:1.25}
+    .money-flow{box-sizing:border-box;width:100%;margin:.65rem 0;padding:.9rem 1rem;border:1px solid rgba(104,225,255,.4);border-radius:16px;background:rgba(15,22,46,.78);overflow:hidden}
+    .money-flow-nodes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.75rem;align-items:start;color:#eff8ff}
+    .money-flow-nodes strong{min-width:0;overflow-wrap:anywhere}.money-flow-target{text-align:right;font-family:ui-monospace,monospace}
+    .money-flow-track{position:relative;height:3.15rem;margin:.15rem .1rem 0;border-bottom:2px dashed rgba(120,211,255,.5)}
+    .money-flow-coin{position:absolute;left:0;bottom:.3rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;color:#27200a;background:linear-gradient(145deg,#fff0a0,#ffc436 68%,#e68c12);font-size:1.2rem;font-weight:900;box-shadow:0 0 18px rgba(255,190,55,.52);animation:money-coin-travel 1.45s cubic-bezier(.2,.7,.3,1) 1 both}
+    @keyframes money-coin-travel{from{left:0}to{left:calc(100% - 2.2rem)}}
+    .money-flow-frozen .money-flow-coin{left:0;animation:none}
+    .money-flow-amount{margin-top:.35rem;color:#cbdcf5;font-weight:650;overflow-wrap:anywhere}
+    .money-stop-card{box-sizing:border-box;width:100%;margin:.8rem 0;padding:1rem 1.1rem;border:2px solid #ff6678;border-radius:16px;background:linear-gradient(110deg,rgba(114,20,39,.96),rgba(71,15,38,.96));box-shadow:0 0 26px rgba(255,64,91,.22);color:#fff}
+    .money-stop-card h2{margin:0 0 .35rem;color:#fff;font-size:1.45rem;font-weight:900;letter-spacing:.08em}.money-stop-card p{margin:0;font-size:1.05rem;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
     [data-testid="stSpinner"]{width:100%;padding:.3rem 0 .55rem}
     [data-testid="stSpinner"] svg{display:none!important}
     [data-testid="stSpinner"]::after{content:"";display:block;height:3px;width:100%;border-radius:4px;background:linear-gradient(90deg,transparent,#72f1ff,transparent);box-shadow:0 0 13px rgba(88,229,255,.8);animation:scan 1.35s ease-in-out infinite}
     @keyframes scan{0%{transform:scaleX(.12);transform-origin:left;opacity:.45}50%{transform:scaleX(1);transform-origin:left;opacity:1}100%{transform:scaleX(.12);transform-origin:right;opacity:.45}}
     [data-testid="stExpander"],[data-testid="stAlert"],[data-testid="stRadio"],[data-testid="stCheckbox"]{background:rgba(14,19,39,.68)!important;border:1px solid rgba(97,220,255,.25)!important;border-radius:14px!important;color:#edf4ff!important}
     .emergency-fab{display:block;position:static;z-index:auto;width:100%;max-width:700px;box-sizing:border-box;margin:1rem auto;padding:15px;text-align:center;border-radius:14px;background:linear-gradient(105deg,#71f1ed,#a590ff);color:#091326!important;font-weight:850;letter-spacing:.08em;text-decoration:none;box-shadow:0 0 28px rgba(79,196,255,.32);overflow-wrap:anywhere}
-    @media(max-width:760px){.block-container{padding:.55rem .72rem 1rem}.stTextArea textarea{min-height:120px!important}.brand{letter-spacing:.07em;margin:.35rem 0 .75rem}}
-    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+    @media(max-width:760px){.block-container{padding:.55rem .72rem 1rem}.stTextArea textarea{min-height:120px!important}.brand{letter-spacing:.07em;margin:.35rem 0 .75rem}.money-flow{padding:.8rem}.money-flow-nodes{font-size:.88rem;gap:.45rem}.money-stop-card p{font-size:1rem}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.money-flow-coin{animation:none!important;left:0!important}}
     </style>""", unsafe_allow_html=True)
     demo = st.query_params.get("demo") == "1"
     lang = st.session_state.get("lang", "English")
@@ -1019,6 +1081,16 @@ def main():
     if st.button(GOLDEN_HOUR_COPY[lang]["already_paid"], key="open_golden_hour", use_container_width=True):
         st.session_state["golden_mode"] = True
         st.rerun()
+    money_copy = MONEY_DIRECTION_COPY[lang]
+    st.markdown(
+        f'<section class="scan-card"><h2>{html.escape(money_copy["scan_title"])}</h2>'
+        f'<p>{html.escape(money_copy["scan_subtitle"])}</p></section>',
+        unsafe_allow_html=True,
+    )
+    uploaded = st.file_uploader(
+        money_copy["scan_upload"], type=["png", "jpg", "jpeg", "webp"],
+        label_visibility="visible", key="uploaded_screenshot",
+    )
     model, threshold = load_model()
     if demo:
         st.caption(t["sample_tag"])
@@ -1064,7 +1136,6 @@ def main():
                 else:
                     st.info(t["quiz_wrong"].format(answer=expected, reason=reason))
     message = st.text_area(t["message_label"], height=155, max_chars=MAX_MESSAGE_LENGTH + 1, placeholder=t["placeholder"], label_visibility="collapsed", key="message")
-    uploaded = st.file_uploader(t["upload"], type=["png", "jpg", "jpeg", "webp"], label_visibility="visible", key="uploaded_screenshot")
     message_to_check = message
     screenshot_seconds = 0.0
     image_data = uploaded.getvalue() if uploaded else st.session_state.get("demo_qr_bytes") if demo else None
@@ -1186,25 +1257,32 @@ def main():
     if result:
         band_color = {"red": "#EF5368", "amber": "#F0B647", "green": "#00C98A"}.get(result.get("band"), "#F0B647")
         checked_message = st.session_state.get("checked_message", "")
-        st.markdown(f'<div class="result" style="border-left-color:{band_color}"><span class="xray-scanline" aria-hidden="true"></span><h2>{html.escape(t[result["verdict_key"]])}</h2><p>{html.escape(checked_message)}</p></div>', unsafe_allow_html=True)
         if result.get("probability") is None and not result.get("format"):
             st.caption(t["model_missing"])
-        reasons = result.get("reasons") or (["Format only"] if result.get("format") else [t["reason_none"]] if result.get("band") == "green" else [t["reason_unclear"]])
-        if reasons: st.markdown("**" + t["reasons"] + "** · " + " · ".join(t["flag_map"].get(reason, t["reason_map"].get(reason, t["flag_lookalike_chars"] if reason == "Lookalike characters possible" else t["reason_unclear"])) for reason in reasons))
         if result.get("band"):
             meter_key = {"red": "level_high", "amber": "level_review", "green": "level_clear"}[result["band"]]
             meter_class = {"red": "threat-high", "amber": "threat-review", "green": "threat-clear"}[result["band"]]
             st.markdown(f'<div class="threat {meter_class}">{t["threat"]} · {t[meter_key]}</div>', unsafe_allow_html=True)
-        if result.get("elapsed_seconds") is not None:
-            st.caption(t["elapsed"].format(seconds=f'{result["elapsed_seconds"]:.2f}'))
-        xray = XRAY_COPY[lang]
-        kind = scam_type(checked_message, lang)
-        if kind and result.get("band") in ("red", "amber"):
-            st.markdown(f'**{t["type_label"]}:** {t["type_map"][kind]}')
-        st.markdown(f'<div class="xray-heading">{html.escape(xray["title"])}</div><div class="xray-note">{html.escape(xray["pattern"])}</div>', unsafe_allow_html=True)
+        reasons = result.get("reasons") or (["Format only"] if result.get("format") else [t["reason_none"]] if result.get("band") == "green" else [t["reason_unclear"]])
+        if reasons:
+            short_reasons = " · ".join(t["flag_map"].get(reason, t["reason_map"].get(reason, t["flag_lookalike_chars"] if reason == "Lookalike characters possible" else t["reason_unclear"])) for reason in reasons)
+            st.markdown("**" + t["reasons"] + "** · " + short_reasons)
         links = result.get("links", link_breakdown(checked_message))
         tricks = detect_tricks(checked_message, links, lang)
+        for item in links:
+            st.markdown(f'<div>{t["qr_link"]}: <span class="domain">{html.escape(item["host"])}</span></div>', unsafe_allow_html=True)
+            for flag in item["flags"]:
+                st.caption(t["flag_map"].get(flag, t["flag_lookalike_chars"] if flag == "Lookalike characters possible" else t["reason_unclear"]))
+        next_key = "next_risk" if result.get("band") == "red" else "next_format" if result.get("format") else "next_unavailable" if result.get("probability") is None else "next_review" if result.get("band") == "amber" else "next_format"
+        st.markdown(f'<div class="result-next">{html.escape(t[next_key])}</div>', unsafe_allow_html=True)
+        st.caption(t["no_safe"])
+        st.markdown(f'<div class="result" style="border-left-color:{band_color}"><span class="xray-scanline" aria-hidden="true"></span><h2>{html.escape(t[result["verdict_key"]])}</h2><p>{html.escape(checked_message)}</p></div>', unsafe_allow_html=True)
+        xray = XRAY_COPY[lang]
+        kind = scam_type(checked_message, lang)
         if tricks:
+            st.markdown(f'<div class="xray-heading">{html.escape(xray["title"])}</div><div class="xray-note">{html.escape(xray["pattern"])}</div>', unsafe_allow_html=True)
+            if kind and result.get("band") in ("red", "amber"):
+                st.markdown(f'**{t["type_label"]}:** {t["type_map"][kind]}')
             st.markdown(f'**{html.escape(xray["tricks_title"])}**')
             trick_labels = {
                 "urgency": t["reason_map"]["Urgent pressure"],
@@ -1215,7 +1293,7 @@ def main():
                 "payment": t["reason_map"]["Payment request"],
                 "link": t["reason_map"]["Unusual or shortened link"],
             }
-            scope = hashlib.sha256(f"{lang}\\0{checked_message}".encode("utf-8")).hexdigest()[:12]
+            scope = hashlib.sha256(f"{lang}\0{checked_message}".encode("utf-8")).hexdigest()[:12]
             for row_start in range(0, len(tricks), 2):
                 trick_columns = st.columns(2, gap="small")
                 for offset, trick in enumerate(tricks[row_start:row_start + 2]):
@@ -1224,22 +1302,14 @@ def main():
             selected_trick = st.session_state.get("xray_selected")
             if selected_trick in tricks:
                 st.caption(xray["explanations"][selected_trick])
-        else:
-            st.caption(xray["none"])
-        timeline = timeline_for(kind, result.get("band"), lang)
-        if timeline:
-            first_step, second_step, stop_action = timeline
-            timeline_markup = "".join(f'<div class="xray-step">{html.escape(step)}</div>' for step in (first_step, second_step))
-            timeline_markup += f'<div class="xray-step xray-stop"><strong>{html.escape(xray["stop"])}</strong> · {html.escape(stop_action)}</div>'
-            st.markdown(f'<section class="xray-timeline"><h3>{html.escape(xray["timeline_title"])}</h3><p class="xray-note">{html.escape(xray["pattern"])}</p>{timeline_markup}</section>', unsafe_allow_html=True)
-        for item in result.get("links", link_breakdown(st.session_state.get("checked_message", ""))):
-            st.markdown(f'<div>{t["qr_link"]}: <span class="domain">{html.escape(item["host"])}</span></div>', unsafe_allow_html=True)
-            for flag in item["flags"]:
-                st.caption(t["flag_map"].get(flag, t["flag_lookalike_chars"] if flag == "Lookalike characters possible" else t["reason_unclear"]))
-        if result.get("format"): st.caption(t["only_format"])
-        st.caption(t["no_safe"])
-        next_key = "next_risk" if result.get("risk") else "next_format" if result.get("format") else "next_unavailable" if result.get("probability") is None else "next_review"
-        st.markdown(f'<div class="result-next">{html.escape(t[next_key])}</div>', unsafe_allow_html=True)
+            timeline = timeline_for(kind, result.get("band"), lang)
+            if timeline:
+                first_step, second_step, stop_action = timeline
+                timeline_markup = "".join(f'<div class="xray-step">{html.escape(step)}</div>' for step in (first_step, second_step))
+                timeline_markup += f'<div class="xray-step xray-stop"><strong>{html.escape(xray["stop"])}</strong> · {html.escape(stop_action)}</div>'
+                st.markdown(f'<section class="xray-timeline"><h3>{html.escape(xray["timeline_title"])}</h3>{timeline_markup}</section>', unsafe_allow_html=True)
+        if result.get("format"):
+            st.caption(t["only_format"])
         components.html(speech_button_html(t[result["verdict_key"]], t[next_key], lang, t["read_aloud"], t["stop_reading"]), height=58)
         if result.get("risk"):
             st.link_button(t["action_site"], "https://cybercrime.gov.in", use_container_width=True)

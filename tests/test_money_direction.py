@@ -2,6 +2,7 @@ from io import BytesIO
 from pathlib import Path
 import sys
 from types import SimpleNamespace
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from PIL import Image
@@ -25,7 +26,14 @@ def enter_upi_link(test, link=UPI_LINK):
 
 def payment_question(test, language="English"):
     label = MONEY_DIRECTION_COPY[language]["question"]
-    return next(widget for widget in test.selectbox if widget.label == label)
+    assert any(label == item.value for item in test.subheader)
+    return label
+
+
+def choose_direction(test, choice, language="English"):
+    copy = MONEY_DIRECTION_COPY[language]
+    key = next(widget.key for widget in test.button if widget.label == copy[choice])
+    return next(widget for widget in test.button if widget.key == key).click().run()
 
 
 def png_bytes():
@@ -44,7 +52,7 @@ def qr_png(payload):
 
 
 def test_money_direction_copy_covers_every_app_language_without_missing_labels():
-    required = {"question", "receive", "pay", "unsure", "stop", "payee", "amount", "amount_missing", "name_unverified", "verify_payee", "confirm_amount", "confirm_payee", "amount_unconfirmed", "already_paid", "app_note"}
+    required = {"question", "receive", "pay", "unsure", "stop", "payee", "amount", "amount_missing", "name_unverified", "verify_payee", "confirm_amount", "confirm_payee", "amount_unconfirmed", "already_paid", "app_note", "scan_title", "scan_subtitle", "scan_upload", "flow_you", "flow_summary", "stop_heading", "trust_button", "trust_message"}
     assert set(MONEY_DIRECTION_COPY) == set(app.TEXT)
     assert all(set(copy) == required for copy in MONEY_DIRECTION_COPY.values())
     assert all(MONEY_DIRECTION_COPY[language]["stop"] for language in app.TEXT)
@@ -62,16 +70,25 @@ def test_only_explicit_upi_payment_payloads_trigger_direction_check():
 def test_each_money_direction_choice_shows_the_correct_guidance(choice_key):
     test = enter_upi_link(run_app())
     copy = MONEY_DIRECTION_COPY["English"]
-    payment_question(test).select(copy[choice_key]).run()
+    payment_question(test)
+    choose_direction(test, choice_key)
     assert not test.exception
     if choice_key in ("receive", "unsure"):
-        assert any(copy["stop"] in str(item.value) for item in test.error)
+        assert any(copy["stop"] in str(item.value) and copy["stop_heading"] in str(item.value) for item in test.markdown)
+        trust_link = next(link for link in test.link_button if link.label == copy["trust_button"])
+        assert trust_link.url.startswith("https://wa.me/?text=")
+        prepared_text = parse_qs(urlparse(trust_link.url).query)["text"][0]
+        assert "merchant@okaxis" in prepared_text and "250.00" in prepared_text
+        assert copy[choice_key] in prepared_text
+        assert "money-flow-frozen" in "\n".join(str(item.value) for item in test.markdown)
     else:
         assert any("merchant@okaxis" in str(item.value) for item in test.code)
         assert any(copy["name_unverified"] in str(item.value) for item in test.warning)
         assert any(copy["verify_payee"] in str(item.value) for item in test.info)
         assert any(item.label == copy["confirm_payee"] for item in test.checkbox)
         assert any(item.label == copy["confirm_amount"] for item in test.checkbox)
+        assert any('class="money-flow"' in str(item.value) for item in test.markdown)
+        assert any("money-flow-coin" in str(item.value) for item in test.markdown)
 
 
 def test_money_direction_is_translated_for_all_seven_languages():
@@ -81,16 +98,38 @@ def test_money_direction_is_translated_for_all_seven_languages():
             next(widget for widget in test.selectbox if widget.key == "lang").select(language).run()
         test.text_area[0].set_value(UPI_LINK).run()
         copy = MONEY_DIRECTION_COPY[language]
-        question = payment_question(test, language)
-        assert question.options == [copy["receive"], copy["pay"], copy["unsure"]]
-        question.select(copy["receive"]).run()
-        assert any(copy["stop"] in str(item.value) for item in test.error)
+        payment_question(test, language)
+        assert all(any(widget.label == copy[key] for widget in test.button) for key in ("receive", "pay", "unsure"))
+        choose_direction(test, "receive", language)
+        assert any(copy["stop"] in str(item.value) for item in test.markdown)
+
+
+def test_scan_card_is_prominent_and_reduced_motion_is_supported():
+    test = run_app()
+    copy = MONEY_DIRECTION_COPY["English"]
+    assert test.file_uploader[0].label == copy["scan_upload"]
+    assert any(copy["scan_title"] in str(item.value) for item in test.markdown)
+    source = Path(app.__file__).read_text(encoding="utf-8")
+    assert ".st-key-money_direction_choices .stButton button{min-height:3.5rem" in source
+    assert "@media(prefers-reduced-motion:reduce)" in source
+    assert ".money-flow-coin{animation:none!important;left:0!important}" in source
+
+
+def test_qr_text_is_escaped_in_the_direction_animation():
+    markup = app.money_direction_animation(
+        {"upi_id": '<img src=x onerror=alert(1)>', "amount": '<script>send()</script>'},
+        "English",
+    )
+    assert "<img src=x" not in markup
+    assert "<script>send()" not in markup
+    assert "&lt;img src=x onerror=alert(1)&gt;" in markup
+    assert "&lt;script&gt;send()&lt;/script&gt;" in markup
 
 
 def test_standard_web_link_does_not_show_money_direction():
     test = run_app()
     test.text_area[0].set_value("https://example.org/payment-info").run()
-    assert not any(widget.label == MONEY_DIRECTION_COPY["English"]["question"] for widget in test.selectbox)
+    assert not any(MONEY_DIRECTION_COPY["English"]["question"] in str(item.value) for item in test.markdown)
 
 
 @pytest.mark.parametrize("payload", ["https://example.org/payment-info", "upi://pay?pa=not-valid&am=250"])
@@ -98,7 +137,7 @@ def test_normal_or_invalid_qr_payload_does_not_show_money_direction(payload):
     test = run_app()
     test.file_uploader[0].upload("made-up.png", qr_png(payload), "image/png").run()
     assert not test.exception
-    assert not any(widget.label == MONEY_DIRECTION_COPY["English"]["question"] for widget in test.selectbox)
+    assert not any(MONEY_DIRECTION_COPY["English"]["question"] in str(item.value) for item in test.markdown)
 
 
 def test_qr_small_image_retry_respects_pixel_budget(monkeypatch):
@@ -135,13 +174,10 @@ def test_upi_qr_shows_direction_question_and_handoff_keeps_source_image():
     image = qr_png(UPI_LINK)
     test = run_app()
     test.file_uploader[0].upload("upi-qr.png", image, "image/png").run()
-    assert payment_question(test).options == [
-        MONEY_DIRECTION_COPY["English"]["receive"],
-        MONEY_DIRECTION_COPY["English"]["pay"],
-        MONEY_DIRECTION_COPY["English"]["unsure"],
-    ]
-    payment_question(test).select(MONEY_DIRECTION_COPY["English"]["unsure"]).run()
-    assert any(MONEY_DIRECTION_COPY["English"]["stop"] in str(item.value) for item in test.error)
+    assert test.file_uploader[0].label == MONEY_DIRECTION_COPY["English"]["scan_upload"]
+    payment_question(test)
+    choose_direction(test, "unsure")
+    assert any(MONEY_DIRECTION_COPY["English"]["stop"] in str(item.value) for item in test.markdown)
     next(button for button in test.button if button.key and button.key.startswith("money_direction_paid_")).click().run()
     carried = test.session_state["golden_prefill"]
     assert carried["upi_id"] == "merchant@okaxis"
@@ -159,13 +195,14 @@ def test_image_without_qr_does_not_show_money_direction(monkeypatch):
     test = run_app()
     test.file_uploader[0].upload("no-qr.png", png_bytes(), "image/png").run()
     assert not test.exception
-    assert not any(widget.label == MONEY_DIRECTION_COPY["English"]["question"] for widget in test.selectbox)
+    assert not any(MONEY_DIRECTION_COPY["English"]["question"] in str(item.value) for item in test.markdown)
 
 
 def test_already_paid_handoff_carries_upi_and_unconfirmed_amount_to_golden_hour():
     test = enter_upi_link(run_app())
     copy = MONEY_DIRECTION_COPY["English"]
-    payment_question(test).select(copy["pay"]).run()
+    payment_question(test)
+    choose_direction(test, "pay")
     next(button for button in test.button if button.key and button.key.startswith("money_direction_paid_")).click().run()
 
     assert not test.exception
@@ -185,7 +222,8 @@ def test_already_paid_handoff_carries_upi_and_unconfirmed_amount_to_golden_hour(
 def test_editing_a_confirmed_amount_invalidates_confirmation_in_money_check_and_golden_hour():
     test = enter_upi_link(run_app())
     copy = MONEY_DIRECTION_COPY["English"]
-    payment_question(test).select(copy["pay"]).run()
+    payment_question(test)
+    choose_direction(test, "pay")
     initial_confirmation = next(widget for widget in test.checkbox if widget.label == copy["confirm_amount"])
     initial_confirmation.check().run()
     amount_key = next(widget.key for widget in test.text_input if widget.label == copy["amount"])
@@ -211,10 +249,11 @@ def test_editing_a_confirmed_amount_invalidates_confirmation_in_money_check_and_
 def test_editing_confirmed_payee_in_golden_hour_requires_new_confirmation():
     test = enter_upi_link(run_app())
     copy = MONEY_DIRECTION_COPY["English"]
-    payment_question(test).select(copy["pay"]).run()
+    payment_question(test)
+    choose_direction(test, "pay")
     next(widget for widget in test.checkbox if widget.label == copy["confirm_payee"]).check().run()
     next(button for button in test.button if button.key and button.key.startswith("money_direction_paid_")).click().run()
-    assert "merchant@okaxis" in str(test.code[0].value)
+    assert "merchant@okaxis" in "\n".join(str(item.value) for item in test.code)
 
     next(widget for widget in test.text_input if widget.key == "golden_prefill_upi_id").set_value("different@okaxis").run()
     changed_confirmation_key = app.confirmation_widget_key("golden_prefill_upi_confirmed", "different@okaxis")
