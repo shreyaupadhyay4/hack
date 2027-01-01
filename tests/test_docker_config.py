@@ -32,6 +32,9 @@ def test_docker_runtime_contains_app_dependencies_and_excludes_local_secrets():
     assert "fonts-noto-core" in dockerfile
     assert "${PORT:-10000}" in dockerfile
 
+    community_packages = set((ROOT / "packages.txt").read_text(encoding="utf-8").splitlines())
+    assert {"tesseract-ocr", "tesseract-ocr-hin", "tesseract-ocr-pan", "tesseract-ocr-ben", "tesseract-ocr-mar", "tesseract-ocr-tam", "tesseract-ocr-tel"} <= community_packages
+
     ignored = {line.strip() for line in (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()}
     assert ".env" in ignored
     assert ".streamlit/secrets.toml" in ignored

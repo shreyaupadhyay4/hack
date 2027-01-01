@@ -1,2 +1,4 @@
 -r requirements.txt
 pytest>=8,<10
+python-dotenv==1.2.5
+adaption==0.21.0

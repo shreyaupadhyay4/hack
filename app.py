@@ -6,6 +6,7 @@ import logging
 import math
 import os
 import time
+import unicodedata
 from difflib import SequenceMatcher
 import re
 import shutil
@@ -21,6 +22,11 @@ from PIL import Image
 from translations import CATALOGS
 from feedback_copy import FEEDBACK_COPY
 from feedback_store import save_feedback
+from xray_content import XRAY_COPY, detect_scam_type, detect_tricks, is_safety_advisory, timeline_for
+from adaption_page_content import ADAPTION_PAGE_COPY, EXAMPLES as ADAPTION_EXAMPLES
+from golden_hour import confirmed_timestamp, conflicts as evidence_conflicts, elapsed_since_payment, evidence_pdf, extract_fields
+from golden_hour_copy import GOLDEN_HOUR_COPY
+from money_direction_copy import MONEY_DIRECTION_COPY
 
 ROOT = Path(__file__).resolve().parent
 MAX_MESSAGE_LENGTH = 5000
@@ -247,6 +253,14 @@ for _language, _catalog in CATALOGS.items():
     _validate_translation_shape(TEXT["English"], _catalog, _language)
     TEXT[_language] = _catalog
 
+NAV_TEXT = {
+    language: {"home": ("Home", "मुख्य पृष्ठ", "ਮੁੱਖ ਪੰਨਾ", "মূল পাতা", "मुख्य पृष्ठ", "முகப்பு", "హోమ్")[index],
+               "response": ("Scam response center", "धोखाधड़ी के बाद मदद", "ਧੋਖਾਧੜੀ ਤੋਂ ਬਾਅਦ ਮਦਦ", "প্রতারণার পর করণীয়", "फसवणुकीनंतर काय करावे", "மோசடிக்குப் பிறகு என்ன செய்வது", "మోసం జరిగిన తర్వాత చేయాల్సినవి")[index],
+               "golden": GOLDEN_HOUR_COPY[language]["nav"],
+               "adaption": ("Built with Adaption", "Adaption से बना", "Adaption ਨਾਲ ਬਣਿਆ", "Adaption দিয়ে তৈরি", "Adaption सह तयार", "Adaption மூலம் உருவாக்கப்பட்டது", "Adaptionతో రూపొందింది")[index]}
+    for index, language in enumerate(TEXT)
+}
+
 
 @st.cache_resource
 def load_model():
@@ -348,13 +362,13 @@ def standalone(value):
         return False, "link"
 
 
-def inspect(text, model, threshold=0.423):
+def inspect(text, model, threshold=0.423, language="English"):
     if re.fullmatch(r"\s*(?:https?://\S+|www\.\S+|[\w.-]+\.[A-Za-z]{2,}(?:/\S*)?|\+?[\d ()-]{8,20}|[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9.-]{1,})\s*", text):
         valid, kind = standalone(text)
         links = link_breakdown(text) if kind == "link" else []
         reasons = [flag for item in links for flag in item["flags"]]
         return {"verdict_key": "verdict_format" if valid else "verdict_badformat", "reason": "link" if kind == "link" else kind, "reasons": reasons, "risk": False, "band": None, "links": links, "format": True}
-    reasons = [short for _, pattern, short in SIGNALS if re.search(pattern, text, re.I)]
+    reasons = [] if is_safety_advisory(text, language) else [short for _, pattern, short in SIGNALS if re.search(pattern, text, re.I)]
     link_rows = link_breakdown(text)
     reasons.extend(flag for item in link_rows for flag in item["flags"])
     try:
@@ -414,23 +428,38 @@ def decode_qr(upload):
                         break
     if not payload and min(image.shape[:2]) < 180:
         scale = max(2, min(8, 180 // max(1, min(image.shape[:2]))))
-        image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
-        image = cv2.copyMakeBorder(image, 32, 32, 32, 32, cv2.BORDER_CONSTANT, value=(255, 255, 255))
-        payload, _, _ = detector.detectAndDecode(image)
+        if image.shape[0] * image.shape[1] * scale * scale <= 8_000_000:
+            image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
+            image = cv2.copyMakeBorder(image, 32, 32, 32, 32, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+            payload, _, _ = detector.detectAndDecode(image)
     return payload.strip()
 
 
 def qr_details(payload):
     parsed = urlparse(payload)
-    if parsed.scheme.lower() == "upi":
+    if parsed.scheme.lower() == "upi" or (parsed.scheme.lower() in ("http", "https") and parsed.query):
         params = parse_qs(parsed.query)
-        receiver = params.get("pa", [""])[0].strip()
+        receiver = next((params.get(key, [""])[0].strip() for key in ("pa", "upi_id", "vpa") if params.get(key)), "")
         if receiver:
-            return {"type": "upi", "upi_id": receiver, "payee": params.get("pn", [""])[0].strip(), "amount": params.get("am", [""])[0].strip()}
+            valid, kind = standalone(receiver)
+            if kind == "upi" and valid:
+                return {"type": "upi", "upi_id": receiver, "payee": params.get("pn", [""])[0].strip(), "amount": params.get("am", [""])[0].strip()}
+    if parsed.scheme.lower() == "upi":
+        return {"type": "link", "url": payload}
     valid, kind = standalone(payload)
     if valid and kind == "upi":
         return {"type": "upi", "upi_id": payload, "payee": "", "amount": ""}
     return {"type": "link", "url": payload}
+
+
+def upi_payment_details(text):
+    """Find only explicit UPI payment payloads; leave ordinary web links alone."""
+    for candidate in re.findall(r"upi://pay\?[^\s<>\"']+|https?://[^\s<>\"']+", str(text), re.I):
+        candidate = candidate.rstrip(".,;:!?)]")
+        details = qr_details(candidate)
+        if details["type"] == "upi":
+            return details
+    return None
 
 
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "cutt.ly", "tiny.cc", "rb.gy", "rebrand.ly", "is.gd"}
@@ -474,16 +503,8 @@ def link_hosts(text):
     return [item["host"] for item in link_breakdown(text)]
 
 
-def scam_type(text):
-    candidates = [
-        ("digital_arrest", r"\b(digital arrest|arrest warrant|police.*video call)\b"),
-        ("kyc", r"\b(kyc|identity verification|update.*account)\b"),
-        ("courier", r"\b(parcel|courier|delivery|shipment)\b.*\b(fee|address|pay|link)\b"),
-        ("lottery", r"\b(lottery|prize|winner|won a reward)\b"),
-        ("job", r"\b(job offer|work from home|easy income|recruitment)\b"),
-    ]
-    matches = [key for key, pattern in candidates if re.search(pattern, text, re.I)]
-    return matches[0] if len(matches) == 1 else None
+def scam_type(text, language="English"):
+    return detect_scam_type(text, language)
 
 
 def pdf_bytes(fields, font_path):
@@ -503,13 +524,44 @@ def pdf_bytes(fields, font_path):
     doc.setFont(font, 11)
     y = 790
     for line in fields:
-        for wrapped in re.findall(r".{1,88}(?:\s|$)|\S+", line) or [""]:
+        for wrapped in wrap_pdf_text(line, font, 11, A4[0] - 96, pdfmetrics.stringWidth):
             if y < 55:
                 doc.showPage(); doc.setFont(font, 11); y = 790
             doc.drawString(48, y, wrapped.strip(), direction="LTR", shaping=bool(font_path))
             y -= 18
     doc.save()
     return output.getvalue()
+
+
+def wrap_pdf_text(value, font, font_size, max_width, measure):
+    """Wrap PDF text by rendered width, including long unbroken input."""
+    wrapped = []
+    for paragraph in str(value).splitlines() or [""]:
+        current = ""
+        for word in paragraph.split():
+            candidate = f"{current} {word}" if current else word
+            if measure(candidate, font, font_size) <= max_width:
+                current = candidate
+                continue
+            if current:
+                wrapped.append(current)
+                current = ""
+            # Keep a single URL or other unbroken token inside the page width.
+            clusters = []
+            for char in word:
+                if clusters and (unicodedata.category(char).startswith("M") or char == "\u200d" or clusters[-1].endswith("\u200d")):
+                    clusters[-1] += char
+                else:
+                    clusters.append(char)
+            for cluster in clusters:
+                candidate = current + cluster
+                if current and measure(candidate, font, font_size) > max_width:
+                    wrapped.append(current)
+                    current = cluster
+                else:
+                    current = candidate
+        wrapped.append(current)
+    return wrapped or [""]
 
 
 def speech_button_html(verdict, next_step, lang, read_label, stop_label):
@@ -549,6 +601,345 @@ def speech_button_html(verdict, next_step, lang, read_label, stop_label):
     }})();</script>"""
 
 
+def render_response_center(lang):
+    t = TEXT[lang]
+    st.title(NAV_TEXT[lang]["response"])
+    st.caption(t["privacy_note"])
+
+    scenario_keys = ("call_otp", "call_money", "call_screen", "call_stay")
+    selected = st.multiselect(
+        t["notes"],
+        [t[key] for key in scenario_keys],
+        key=f"response_scenarios_{lang}",
+    )
+    selected_indexes = [i for i, key in enumerate(scenario_keys) if t[key] in selected]
+    steps_by_scenario = {
+        0: ("step_one", "step_two", "step_three", "step_four", "step_five"),
+        1: ("step_one", "step_two", "step_four", "step_five"),
+        2: ("step_one", "step_two", "step_three", "step_four", "step_five"),
+        3: ("step_one", "step_two", "step_five"),
+    }
+    step_keys = (
+        tuple(dict.fromkeys(key for index in selected_indexes for key in steps_by_scenario[index]))
+        if selected_indexes
+        else ("step_one", "step_two", "step_three", "step_four", "step_five")
+    )
+    st.subheader(t["checklist"])
+    scenario_id = "_".join(map(str, selected_indexes)) or "all"
+    completed = 0
+    for step_key in step_keys:
+        if st.checkbox(t[step_key], key=f"response_done_{lang}_{scenario_id}_{step_key}"):
+            completed += 1
+    st.progress(completed / len(step_keys))
+
+    call_col, report_col = st.columns(2)
+    call_col.link_button(t["action_call"], "tel:1930", use_container_width=True)
+    report_col.link_button(t["action_site"], "https://cybercrime.gov.in", use_container_width=True)
+
+
+def clear_golden_session():
+    for key in list(st.session_state):
+        if key in {"golden_uploads", "uploaded_screenshot", "message", "demo_qr_bytes"} or key.startswith(("golden_", "money_direction_", "qr_payload_edit_", "ocr_text_")):
+            st.session_state.pop(key, None)
+    st.session_state["golden_deleted_notice"] = True
+    st.session_state["golden_mode"] = True
+
+
+def confirmation_widget_key(prefix, value):
+    """Bind a confirmation checkbox to the exact value the user reviewed."""
+    fingerprint = hashlib.sha256(str(value).strip().encode("utf-8")).hexdigest()[:12]
+    return f"{prefix}_{fingerprint}"
+
+
+def render_money_direction(details, lang, source_image=None):
+    copy = MONEY_DIRECTION_COPY[lang]
+    scope = hashlib.sha256(f'{details["upi_id"]}\0{details.get("amount", "")}\0{details.get("payee", "")}'.encode("utf-8")).hexdigest()[:16]
+    previous_scope = st.session_state.get("money_direction_scope")
+    if previous_scope and previous_scope != scope:
+        for key in list(st.session_state):
+            if key.startswith("money_direction_"):
+                st.session_state.pop(key, None)
+    choice_key = f"money_direction_choice_{lang}_{scope}"
+    for key in list(st.session_state):
+        if key.startswith("money_direction_choice_") and key != choice_key:
+            st.session_state.pop(key, None)
+    st.session_state["money_direction_scope"] = scope
+    selected = st.selectbox(
+        copy["question"], [copy["receive"], copy["pay"], copy["unsure"]],
+        index=None, key=choice_key,
+    )
+    st.caption(copy["app_note"])
+    amount = details.get("amount", "")
+    amount_confirmed = False
+    payee_confirmed = False
+    if selected in (copy["receive"], copy["unsure"]):
+        st.error(copy["stop"])
+    elif selected == copy["pay"]:
+        st.markdown(f'**{copy["payee"]}**')
+        st.code(details["upi_id"], language=None)
+        st.warning(copy["name_unverified"])
+        if details.get("payee"):
+            st.write(details["payee"])
+        st.info(copy["verify_payee"])
+        payee_confirmed = st.checkbox(
+            copy["confirm_payee"],
+            key=confirmation_widget_key(f"money_direction_payee_confirmed_{scope}", details["upi_id"]),
+        )
+        st.markdown(f'**{copy["amount"]}**')
+        amount = st.text_input(
+            copy["amount"], value=amount, max_chars=100,
+            key=f"money_direction_amount_{scope}", placeholder=copy["amount_missing"],
+        )
+        amount_confirmed = st.checkbox(
+            copy["confirm_amount"],
+            key=confirmation_widget_key(f"money_direction_amount_confirmed_{scope}", amount),
+        )
+    if st.button(copy["already_paid"], key=f"money_direction_paid_{scope}", use_container_width=True):
+        if selected == copy["pay"]:
+            amount = st.session_state.get(f"money_direction_amount_{scope}", amount)
+            amount_confirmed = bool(amount_confirmed and amount.strip())
+        st.session_state["golden_prefill"] = {
+            "upi_id": details["upi_id"], "amount": amount.strip(),
+            "amount_confirmed": amount_confirmed, "upi_confirmed": bool(payee_confirmed and selected == copy["pay"]),
+            "source_label": GOLDEN_HOUR_COPY[lang]["source_qr" if source_image else "source_link"],
+            "bytes": source_image,
+        }
+        st.session_state["golden_mode"] = True
+        st.rerun()
+
+
+def render_golden_hour(lang):
+    copy = GOLDEN_HOUR_COPY[lang]
+    st.title(copy["title"])
+    st.caption(copy["intro"])
+
+    # The emergency actions stay above every upload and evidence field.
+    st.error(copy["call_first"])
+    st.link_button(copy["call_1930"], "tel:1930", use_container_width=True)
+    st.warning(f'{copy["bank_now"]}. {copy["bank_help"]}')
+    if st.button(copy["back"], key="golden_back", use_container_width=True):
+        st.session_state["golden_mode"] = False
+        st.rerun()
+
+    st.subheader(copy["checklist"])
+    for index, item in enumerate(copy["checklist_items"]):
+        st.checkbox(item, key=f"golden_check_{lang}_{index}")
+
+    st.info(copy["no_refund"])
+    st.caption(copy["privacy"])
+    carried = st.session_state.get("golden_prefill")
+    carried_record = None
+    if carried:
+        st.subheader(copy["review"])
+        source_col, values_col = st.columns([1, 2], gap="medium")
+        if carried.get("bytes"):
+            try:
+                source_col.image(carried["bytes"], caption=carried["source_label"], width="stretch")
+            except Exception:
+                source_col.caption(copy["image_bad"])
+        else:
+            source_col.caption(carried["source_label"])
+        with values_col:
+            st.caption(MONEY_DIRECTION_COPY[lang]["verify_payee"])
+            payee_id = st.text_input(
+                MONEY_DIRECTION_COPY[lang]["payee"], value=carried.get("upi_id", ""), max_chars=100,
+                key="golden_prefill_upi_id",
+            )
+            payee_confirmation_key = confirmation_widget_key("golden_prefill_upi_confirmed", payee_id)
+            payee_confirmed = st.checkbox(
+                MONEY_DIRECTION_COPY[lang]["confirm_payee"],
+                value=bool(carried.get("upi_confirmed")) and payee_id.strip() == carried.get("upi_id", "").strip(),
+                key=payee_confirmation_key,
+            )
+            carried_amount = st.text_input(
+                MONEY_DIRECTION_COPY[lang]["amount"], value=carried.get("amount", ""), max_chars=100,
+                placeholder=MONEY_DIRECTION_COPY[lang]["amount_missing"], key="golden_prefill_amount",
+            )
+            amount_confirmation_key = confirmation_widget_key("golden_prefill_amount_confirmed", carried_amount)
+            amount_confirmed = st.checkbox(
+                MONEY_DIRECTION_COPY[lang]["confirm_amount"],
+                value=bool(carried.get("amount_confirmed")) and carried_amount.strip() == carried.get("amount", "").strip(),
+                key=amount_confirmation_key,
+            )
+            if carried_amount.strip() and not amount_confirmed:
+                st.caption(MONEY_DIRECTION_COPY[lang]["amount_unconfirmed"])
+        carried_confirmed = {}
+        if payee_confirmed and payee_id.strip():
+            carried_confirmed["upi_id"] = [payee_id.strip()]
+        if amount_confirmed and carried_amount.strip():
+            carried_confirmed["amount"] = [carried_amount.strip()]
+        carried_record = {
+            "name": carried["source_label"], "bytes": carried.get("bytes"), "confirmed": carried_confirmed,
+        }
+    uploads = st.file_uploader(
+        copy["upload"], type=["png", "jpg", "jpeg", "webp"], accept_multiple_files=True,
+        key="golden_uploads",
+    )
+    st.caption(copy["limit"])
+    if st.session_state.pop("golden_deleted_notice", False):
+        st.success(copy["deleted"])
+    st.button(copy["delete"], key="golden_delete", on_click=clear_golden_session, use_container_width=True)
+
+    total_bytes = sum(len(item.getvalue()) for item in uploads or [])
+    if len(uploads or []) > 5:
+        st.warning(copy["too_many"])
+        return
+    if total_bytes > 30 * 1024 * 1024:
+        st.warning(copy["image_large"])
+        return
+
+    records = [carried_record] if carried_record else []
+    total_pixels = 0
+    for upload in uploads or []:
+        image_data = upload.getvalue()
+        image_hash = hashlib.sha256(image_data).hexdigest()[:20]
+        image_problem = validate_image(image_data)
+        if image_problem:
+            st.warning(copy[image_problem])
+            continue
+        try:
+            with Image.open(io.BytesIO(image_data)) as image:
+                width, height = image.size
+                preview = image.copy()
+        except Exception:
+            st.warning(copy["image_bad"])
+            continue
+        if total_pixels + width * height > 40_000_000:
+            st.warning(copy["image_large"])
+            continue
+        total_pixels += width * height
+        cache_key = f"golden_ocr_{image_hash}_{lang}"
+        cache = st.session_state.get(cache_key)
+        if cache is None:
+            if not shutil.which("tesseract"):
+                cache = {"error": "ocr_unavailable", "fields": {}}
+            else:
+                try:
+                    import pytesseract
+                    text = pytesseract.image_to_string(Image.open(io.BytesIO(image_data)), lang=OCR_LANG[lang])
+                    cache = {"error": None, "fields": extract_fields(text)}
+                except ImportError:
+                    cache = {"error": "ocr_unavailable", "fields": {}}
+                except Exception:
+                    cache = {"error": "ocr_error", "fields": {}}
+            st.session_state[cache_key] = cache
+        confirmed = {}
+        empty_scan = not any(cache["fields"].values())
+        image_col, details_col = st.columns([1, 2], gap="medium")
+        image_col.image(preview, caption=f'{copy["source"]}: {upload.name}', width="stretch")
+        with details_col:
+            if cache["error"]:
+                st.caption(copy[cache["error"]])
+            st.markdown(copy["review"])
+            for field, field_label in copy["fields"].items():
+                candidates = cache["fields"].get(field, []) or [""]
+                for candidate_index, candidate in enumerate(candidates):
+                    token = f"golden_{image_hash}_{field}_{candidate_index}"
+                    value = st.text_input(
+                        field_label, value=candidate, max_chars=500, key=f"{token}_value",
+                        help=copy["field_help"],
+                    )
+                    checked = st.checkbox(copy["confirm"], key=f"{token}_confirmed")
+                    if checked and value.strip():
+                        confirmed.setdefault(field, []).append(value.strip())
+            if empty_scan:
+                st.caption(copy["none_found"])
+        records.append({"name": upload.name, "bytes": image_data, "confirmed": confirmed})
+
+    if not records:
+        return
+
+    found_conflicts = evidence_conflicts(records)
+    if "amount" in found_conflicts:
+        st.warning(copy["conflict_amount"])
+    if "time" in found_conflicts:
+        st.warning(copy["conflict_time"])
+
+    st.subheader(copy["timeline"])
+    timeline_rows = []
+    ordered_records = sorted(
+        enumerate(records),
+        key=lambda indexed: (confirmed_timestamp(indexed[1]) is None, confirmed_timestamp(indexed[1]) or datetime.max, indexed[0]),
+    )
+    for _, row in ordered_records:
+        values = [f'{copy["fields"][field]}: {value}' for field, entries in row["confirmed"].items() for value in entries]
+        if values:
+            timeline_rows.append(f'{row["name"]} — ' + " · ".join(values))
+    if timeline_rows:
+        for row in timeline_rows:
+            st.write(row)
+    else:
+        st.caption(copy["none_found"])
+
+    elapsed = elapsed_since_payment(records)
+    if elapsed is None:
+        st.caption(copy["elapsed_missing"])
+    else:
+        st.info(copy["elapsed"].format(**elapsed))
+
+    st.subheader(copy["scripts"])
+    confirmed_summary = []
+    seen = set()
+    for row in records:
+        for field, values in row["confirmed"].items():
+            for value in values:
+                pair = (field, value.casefold())
+                if pair not in seen:
+                    seen.add(pair)
+                    confirmed_summary.append(f'{copy["fields"][field]}: {value}')
+    details = "\n".join(confirmed_summary)
+    st.markdown(f'**{copy["bank_now"]}**')
+    st.code(copy["bank_script"] + ("\n" + details if details else ""), language=None)
+    st.markdown(f'**{copy["call_1930"]}**')
+    st.code(copy["police_script"] + ("\n" + details if details else ""), language=None)
+
+    try:
+        font = next((path for path in pdf_font_candidates(lang) if path.exists()), None)
+        if lang != "English" and font is None:
+            st.caption(copy["pdf_unavailable"])
+        else:
+            pdf = evidence_pdf(records, copy["title"], font)
+            st.download_button(
+                copy["evidence_pdf"], data=pdf, file_name="golden-hour-evidence.pdf",
+                mime="application/pdf", key="golden_evidence_download", use_container_width=True,
+            )
+    except Exception:
+        st.caption(copy["pdf_unavailable"])
+
+
+def render_adaption_page(lang):
+    copy = ADAPTION_PAGE_COPY[lang]
+    st.title(copy["title"])
+    st.caption(copy["summary"])
+
+    st.subheader(copy["pipeline"])
+    for index, stage in enumerate(copy["stages"], 1):
+        st.markdown(f"**{index}.** {stage}")
+
+    st.subheader(copy["data"])
+    scam_col, safe_col, review_col = st.columns(3)
+    scam_col.metric(copy["scam_rows"], "477 / 475")
+    safe_col.metric(copy["safe_rows"], "483 / 478")
+    review_col.metric(copy["review_rows"], "105")
+    st.caption(copy["coverage_detail"])
+    st.warning(copy["category_gap"])
+
+    st.subheader(copy["review_status"])
+    st.caption(copy["review_detail"])
+
+    st.subheader(copy["examples"])
+    for label, example in zip(copy["example_labels"], ADAPTION_EXAMPLES):
+        with st.expander(label):
+            st.markdown(f"**{copy['before']}**")
+            st.write(example["before"])
+            st.markdown(f"**{copy['after']}**")
+            st.write(example["after"])
+    st.caption(copy["example_note"])
+
+    st.subheader(copy["results"])
+    st.info(copy["unmeasured"])
+
+
 def main():
     st.markdown("""<style>
     .stApp{min-height:100vh!important;color:#edf4ff!important;background-color:#080b19!important;background-image:radial-gradient(ellipse at 12% 5%,rgba(70,42,145,.34),transparent 34%),radial-gradient(ellipse at 91% 26%,rgba(0,190,220,.15),transparent 32%),radial-gradient(ellipse at 58% 96%,rgba(92,37,139,.18),transparent 35%),linear-gradient(rgba(100,166,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(100,166,255,.045) 1px,transparent 1px)!important;background-size:auto,auto,auto,38px 38px,38px 38px!important;animation:ambient-drift 28s ease-in-out infinite alternate}
@@ -572,10 +963,17 @@ def main():
     .stButton button[kind="primary"]{background:linear-gradient(105deg,#66f0ee,#9a8cff 105%)!important;color:#081326!important;border:0!important;min-height:3.45rem;font-size:1.08rem;font-weight:850;letter-spacing:.12em;box-shadow:0 0 22px rgba(83,222,255,.25),0 10px 30px rgba(58,49,143,.32)!important}
     .st-key-language-dropdown{display:flex;justify-content:flex-end}
     .st-key-language-dropdown [data-testid="stSelectbox"]{max-width:190px;margin-left:auto}
-    .result{box-sizing:border-box;max-width:100%;padding:1rem 1.1rem;border:1px solid rgba(105,216,255,.31);border-left-width:5px;border-radius:15px;background:rgba(16,21,44,.82);margin:.75rem 0;box-shadow:0 16px 40px rgba(2,4,18,.24);backdrop-filter:blur(14px);animation:result-enter .24s ease-out both}
+    .result{position:relative;overflow:hidden;box-sizing:border-box;max-width:100%;padding:1rem 1.1rem;border:1px solid rgba(105,216,255,.31);border-left-width:5px;border-radius:15px;background:rgba(16,21,44,.82);margin:.75rem 0;box-shadow:0 16px 40px rgba(2,4,18,.24);backdrop-filter:blur(14px);animation:result-enter .24s ease-out both}
+    .xray-scanline{position:absolute;z-index:2;top:0;left:0;width:100%;height:2px;pointer-events:none;background:linear-gradient(90deg,transparent,#79f5ff 18%,#fff 50%,#79f5ff 82%,transparent);box-shadow:0 0 13px rgba(88,229,255,.9);animation:xray-scan 1.15s ease-out 1 both}
+    @keyframes xray-scan{0%{top:0;opacity:0}8%{opacity:1}92%{opacity:.8}100%{top:100%;opacity:0}}
     @keyframes result-enter{from{opacity:.6;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
     .result h2{margin:.1rem 0 .55rem;color:#f2f6ff;font-size:1.35rem}.result p{margin:0;overflow-wrap:anywhere;color:#cad7f2}
     .result-next{margin:.8rem 0 0;padding:.65rem .8rem;border-radius:10px;background:rgba(75,106,173,.12);color:#d7e8ff;font-weight:600}
+    .xray-heading{margin:.8rem 0 .15rem;color:#8ff4ff;font-size:1.05rem;font-weight:800;letter-spacing:.025em}
+    .xray-note{margin:0 0 .65rem;color:#b7c6df;font-size:.86rem}
+    .xray-timeline{margin:.65rem 0;padding:.85rem;border:1px solid rgba(105,216,255,.24);border-radius:14px;background:rgba(16,21,44,.62)}
+    .xray-step{margin:.45rem 0;padding:.65rem .75rem;border-left:2px solid rgba(105,216,255,.54);border-radius:0 8px 8px 0;background:rgba(75,106,173,.1);overflow-wrap:anywhere}
+    .xray-stop{border-left-color:#ffbe69;background:rgba(125,83,29,.24);color:#ffe0a2;font-weight:700}
     .threat{font:700 .85rem monospace;letter-spacing:.06em;padding:.65rem .8rem;border-radius:10px;margin:.6rem 0}
     .threat-high{background:rgba(131,31,64,.36);color:#ffafc3}.threat-review{background:rgba(125,83,29,.3);color:#ffe0a2}.threat-clear{background:rgba(23,108,105,.25);color:#a3f5e5}
     .domain{font-family:monospace;color:#8ff4ff;font-weight:700;overflow-wrap:anywhere}
@@ -599,6 +997,28 @@ def main():
     upload_action = json.dumps(t["upload_action"], ensure_ascii=False)
     st.markdown(f'<style>[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p{{font-size:0!important}}[data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"] p::after{{content:{upload_action};font-size:.875rem}}</style>', unsafe_allow_html=True)
     st.markdown('<div class="brand">&#x1F6E1;&#xFE0F; SCAMSHIELD</div>', unsafe_allow_html=True)
+    page = st.sidebar.radio(
+        "ScamShield",
+        (NAV_TEXT[lang]["home"], NAV_TEXT[lang]["response"], NAV_TEXT[lang]["golden"], NAV_TEXT[lang]["adaption"]),
+        key=f"app_page_{lang}",
+        label_visibility="collapsed",
+    )
+    if st.session_state.get("golden_mode") and page == NAV_TEXT[lang]["home"]:
+        page = NAV_TEXT[lang]["golden"]
+    elif page != NAV_TEXT[lang]["golden"]:
+        st.session_state["golden_mode"] = False
+    if page == NAV_TEXT[lang]["response"]:
+        render_response_center(lang)
+        return
+    if page == NAV_TEXT[lang]["golden"]:
+        render_golden_hour(lang)
+        return
+    if page == NAV_TEXT[lang]["adaption"]:
+        render_adaption_page(lang)
+        return
+    if st.button(GOLDEN_HOUR_COPY[lang]["already_paid"], key="open_golden_hour", use_container_width=True):
+        st.session_state["golden_mode"] = True
+        st.rerun()
     model, threshold = load_model()
     if demo:
         st.caption(t["sample_tag"])
@@ -644,12 +1064,13 @@ def main():
                 else:
                     st.info(t["quiz_wrong"].format(answer=expected, reason=reason))
     message = st.text_area(t["message_label"], height=155, max_chars=MAX_MESSAGE_LENGTH + 1, placeholder=t["placeholder"], label_visibility="collapsed", key="message")
-    uploaded = st.file_uploader(t["upload"], type=["png", "jpg", "jpeg", "webp"], label_visibility="visible")
+    uploaded = st.file_uploader(t["upload"], type=["png", "jpg", "jpeg", "webp"], label_visibility="visible", key="uploaded_screenshot")
     message_to_check = message
     screenshot_seconds = 0.0
     image_data = uploaded.getvalue() if uploaded else st.session_state.get("demo_qr_bytes") if demo else None
     is_sample_qr = not uploaded and demo and bool(image_data)
     image_key = hashlib.sha256(image_data).hexdigest()[:12] if image_data else None
+    upi_details_from_qr = None
     if image_data:
         image_started = time.perf_counter()
         qr_payload = ""
@@ -671,6 +1092,7 @@ def main():
                 details = qr_details(qr_payload)
                 st.markdown(f'**{t["qr_reveal"]}**')
                 if details["type"] == "upi":
+                    upi_details_from_qr = details
                     if len(details["upi_id"]) > MAX_MESSAGE_LENGTH:
                         st.warning(t["too_long"])
                         message_to_check = details["upi_id"]
@@ -703,7 +1125,7 @@ def main():
                             st.warning(t["too_long"])
                             message_to_check = extracted
                         else:
-                            text_key = f"ocr_text_{image_key}"
+                            text_key = f"ocr_text_{lang}_{image_key}"
                             st.text_area(t["edit"], value=extracted, height=155, max_chars=MAX_MESSAGE_LENGTH + 1, key=text_key)
                             message_to_check = st.session_state.get(text_key, extracted)
                 except ImportError:
@@ -712,13 +1134,33 @@ def main():
                     logging.exception("OCR failed for uploaded image")
                     st.caption(t["image_bad"])
         screenshot_seconds = time.perf_counter() - image_started
+    money_details = upi_details_from_qr or upi_payment_details(message_to_check)
+    if upi_details_from_qr and standalone(message_to_check.strip())[1] == "upi":
+        money_details = dict(upi_details_from_qr, upi_id=message_to_check.strip())
+    if money_details:
+        render_money_direction(money_details, lang, image_data if uploaded else None)
+    else:
+        for key in list(st.session_state):
+            if key.startswith("money_direction_"):
+                st.session_state.pop(key, None)
     prior_message = st.session_state.get("checked_message")
     prior_image_key = st.session_state.get("checked_image_key")
     if prior_message is not None and (message_to_check.strip() != prior_message or image_key != prior_image_key):
         st.session_state.pop("result", None)
         st.session_state.pop("checked_message", None)
         st.session_state.pop("checked_image_key", None)
+        st.session_state.pop("checked_language", None)
         st.session_state.pop("feedback_open", None)
+        st.session_state.pop("xray_selected", None)
+    elif prior_message is not None and st.session_state.get("checked_language") != lang:
+        refreshed = inspect(prior_message, model, threshold, lang)
+        refreshed["elapsed_seconds"] = st.session_state.get("result", {}).get("elapsed_seconds")
+        st.session_state["result"] = refreshed
+        st.session_state["checked_language"] = lang
+        st.session_state.pop("xray_selected", None)
+        history = st.session_state.get("history", [])
+        if history and history[0].get("message") == mask(prior_message)[:100]:
+            history[0]["result_key"] = refreshed["verdict_key"]
     if st.button(t["check"], type="primary", use_container_width=True):
         candidate = message_to_check.strip()
         error_key = input_error(candidate)
@@ -727,11 +1169,13 @@ def main():
         elif candidate:
             check_started = time.perf_counter()
             with st.spinner(t["checking"]):
-                result = inspect(candidate, model, threshold)
+                result = inspect(candidate, model, threshold, lang)
             result["elapsed_seconds"] = time.perf_counter() - check_started + screenshot_seconds
             st.session_state["result"] = result
             st.session_state["checked_message"] = candidate
             st.session_state["checked_image_key"] = image_key
+            st.session_state["checked_language"] = lang
+            st.session_state.pop("xray_selected", None)
             history = st.session_state.setdefault("history", [])
             history.insert(0, {"at": datetime.now().strftime("%H:%M"), "result_key": result["verdict_key"], "message": mask(candidate)[:100]})
             del history[10:]
@@ -741,7 +1185,8 @@ def main():
     result = st.session_state.get("result")
     if result:
         band_color = {"red": "#EF5368", "amber": "#F0B647", "green": "#00C98A"}.get(result.get("band"), "#F0B647")
-        st.markdown(f'<div class="result" style="border-left-color:{band_color}"><h2>{t[result["verdict_key"]]}</h2><p>{html.escape(st.session_state.get("checked_message", ""))}</p></div>', unsafe_allow_html=True)
+        checked_message = st.session_state.get("checked_message", "")
+        st.markdown(f'<div class="result" style="border-left-color:{band_color}"><span class="xray-scanline" aria-hidden="true"></span><h2>{html.escape(t[result["verdict_key"]])}</h2><p>{html.escape(checked_message)}</p></div>', unsafe_allow_html=True)
         if result.get("probability") is None and not result.get("format"):
             st.caption(t["model_missing"])
         reasons = result.get("reasons") or (["Format only"] if result.get("format") else [t["reason_none"]] if result.get("band") == "green" else [t["reason_unclear"]])
@@ -752,9 +1197,41 @@ def main():
             st.markdown(f'<div class="threat {meter_class}">{t["threat"]} · {t[meter_key]}</div>', unsafe_allow_html=True)
         if result.get("elapsed_seconds") is not None:
             st.caption(t["elapsed"].format(seconds=f'{result["elapsed_seconds"]:.2f}'))
-        kind = scam_type(st.session_state.get("checked_message", ""))
+        xray = XRAY_COPY[lang]
+        kind = scam_type(checked_message, lang)
         if kind and result.get("band") in ("red", "amber"):
             st.markdown(f'**{t["type_label"]}:** {t["type_map"][kind]}')
+        st.markdown(f'<div class="xray-heading">{html.escape(xray["title"])}</div><div class="xray-note">{html.escape(xray["pattern"])}</div>', unsafe_allow_html=True)
+        links = result.get("links", link_breakdown(checked_message))
+        tricks = detect_tricks(checked_message, links, lang)
+        if tricks:
+            st.markdown(f'**{html.escape(xray["tricks_title"])}**')
+            trick_labels = {
+                "urgency": t["reason_map"]["Urgent pressure"],
+                "authority": t["reason_map"]["Authority threat"],
+                "fear": xray["fear_label"],
+                "reward": t["reason_map"]["Prize or job offer"],
+                "secret": t["reason_map"]["Requests secret codes"],
+                "payment": t["reason_map"]["Payment request"],
+                "link": t["reason_map"]["Unusual or shortened link"],
+            }
+            scope = hashlib.sha256(f"{lang}\\0{checked_message}".encode("utf-8")).hexdigest()[:12]
+            for row_start in range(0, len(tricks), 2):
+                trick_columns = st.columns(2, gap="small")
+                for offset, trick in enumerate(tricks[row_start:row_start + 2]):
+                    if trick_columns[offset].button(trick_labels[trick], key=f"xray_{scope}_{trick}", use_container_width=True):
+                        st.session_state["xray_selected"] = trick
+            selected_trick = st.session_state.get("xray_selected")
+            if selected_trick in tricks:
+                st.caption(xray["explanations"][selected_trick])
+        else:
+            st.caption(xray["none"])
+        timeline = timeline_for(kind, result.get("band"), lang)
+        if timeline:
+            first_step, second_step, stop_action = timeline
+            timeline_markup = "".join(f'<div class="xray-step">{html.escape(step)}</div>' for step in (first_step, second_step))
+            timeline_markup += f'<div class="xray-step xray-stop"><strong>{html.escape(xray["stop"])}</strong> · {html.escape(stop_action)}</div>'
+            st.markdown(f'<section class="xray-timeline"><h3>{html.escape(xray["timeline_title"])}</h3><p class="xray-note">{html.escape(xray["pattern"])}</p>{timeline_markup}</section>', unsafe_allow_html=True)
         for item in result.get("links", link_breakdown(st.session_state.get("checked_message", ""))):
             st.markdown(f'<div>{t["qr_link"]}: <span class="domain">{html.escape(item["host"])}</span></div>', unsafe_allow_html=True)
             for flag in item["flags"]:

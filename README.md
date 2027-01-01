@@ -9,23 +9,23 @@ ScamShield is a small Streamlit app for reviewing suspicious messages and paymen
 - Text rules add short reasons and a scam type when a red or amber result has one clear keyword match. They do not alter the model band.
 - QR images are decoded locally with OpenCV. UPI QR data can show its payee label, UPI ID, and requested amount; the displayed payee name is explicitly unverified. Link QR data shows the host. The app does not open decoded links.
 - Link text is parsed locally to show the hostname and identify known shorteners, literal IP hosts, and possible brand lookalikes.
-- Screenshot OCR uses Tesseract with English, Hindi, and Punjabi language data. Text is editable before checking.
+- Screenshot OCR uses Tesseract with English, Hindi, Punjabi, Bengali, Marathi, Tamil, and Telugu language data. Text is editable before checking.
 - History stays in Streamlit session state. After consent, only a feedback category and selected language are stored in Render Postgres when `DATABASE_URL` is configured; otherwise that anonymous feedback stays in the current session. Scan text, URLs, UPI IDs, QR payloads, OCR text, and images are not written to the database.
 - A fixed 1930 action and first-10-minutes checklist remain available on the page.
 
 ## Setup and run
 
-Use Python 3.14 to match the environment used for the fresh-install check. Install the Python dependencies and run the tests and app:
+Use Python 3.12, matching the Docker runtime and pinned model dependencies. Install the development dependencies, then run the tests and app:
 
 ```powershell
-python -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 streamlit run app.py
 ```
 
-On Linux or macOS, activate with `source .venv/bin/activate`. Install Tesseract plus the `eng`, `hin`, and `pan` trained data before running OCR. Streamlit Community Cloud installs these through `packages.txt`.
+On Linux or macOS, activate with `source .venv/bin/activate`. Install Tesseract plus the `eng`, `hin`, `pan`, `ben`, `mar`, `tam`, and `tel` trained data before running OCR. Streamlit Community Cloud installs these through `packages.txt`.
 
 ## Optional persistent feedback storage
 
@@ -54,11 +54,18 @@ Open `http://localhost:8501/?demo=1` for the explicitly marked sample scam, samp
 
 ## Deploy to Render with Docker
 
-The `Dockerfile` uses Python 3.12, installs Tesseract with English, Hindi, and Punjabi data, installs the pinned Python dependencies, and starts Streamlit on Render's `PORT` at `0.0.0.0`. It also installs Noto fonts for Hindi and Punjabi complaint PDFs. `.dockerignore` keeps `.env`, local data, model evaluation files, backups, and virtual environments out of the build context while retaining `app.py`, `model.joblib`, `common.py`, and `.streamlit/config.toml`.
+The `Dockerfile` uses Python 3.12, installs Tesseract with English, Hindi, Punjabi, Bengali, Marathi, Tamil, and Telugu data, installs the pinned Python dependencies, and starts Streamlit on Render's `PORT` at `0.0.0.0`. It also installs Noto fonts for Indic complaint PDFs. `.dockerignore` keeps `.env`, local data, model evaluation files, backups, and virtual environments out of the build context while retaining `app.py`, `model.joblib`, `common.py`, and `.streamlit/config.toml`.
 
 Before pushing, check `git status` and confirm `.env` and local data are ignored. In Render, choose **New > Web Service**, connect the repository, select **Docker**, choose a plan, and deploy. The Dockerfile supplies the start command. No app runtime secrets are required; `ADAPTION_API_KEY` is only used by the separate training utility.
 
 For a local image check, run `docker build -t scamshield .` and `docker run --rm -p 10000:10000 -e PORT=10000 scamshield`. Render's Free web services spin down after 15 minutes without inbound traffic, and their local filesystem is ephemeral; feedback and history in this app are session-only.
+
+## Golden Hour recovery mode
+
+Golden Hour opens from the **I already paid** action or the language-specific navigation item. It puts the 1930 call action and bank contact instruction before the checklist or evidence inputs. It accepts up to five screenshots, uses the same local Tesseract language packs as screenshot checks, and asks the user to edit and confirm each extracted value before including it in the timeline, scripts, or PDF. Missing values remain blank. Conflicting confirmed amounts and times are flagged.
+The main screen also recognizes explicit UPI payment requests from `upi://pay` payloads and web URLs that contain a valid UPI payee parameter. Money Direction Check asks whether the user was told they would receive money, pay, or is unsure. Receiving or unsure shows a full-width stop message. Paying shows the UPI ID and requested amount, marks the displayed name unverified, and requires a separate trusted confirmation before the amount is carried into Golden Hour evidence. Ordinary web links do not trigger this check. The app never opens a payment app.
+
+Uploads, OCR text, confirmations, and generated PDF bytes remain in the Streamlit session; the flow does not send them to the feedback database or log OCR contents. The delete control clears the uploader and Golden Hour session state. The evidence PDF is generated in memory and includes the original screenshot content. Golden Hour does not promise a refund.
 
 ## Recorded model evaluation
 
@@ -66,28 +73,28 @@ For a local image check, run `docker build -t scamshield .` and `docker run --rm
 
 ## Tests run for this update
 
-The test suite covers model threshold bands, UPI QR decode and field extraction, synthetic demo QR data, shortener/IP/lookalike flags, clear-only scam-type matching, generated Hindi/Punjabi PDFs, oversized and corrupt images, blank/emoji-only/long input guards, demo controls, screenshot fallback, language-aware result updates, and the emergency action and timing UI. It passed all 16 tests in the local Python 3.14.3 environment installed from the pinned requirements. Browser checks covered 360px and desktop layouts, all language switches, upload validation, repeat checks, feedback, history clearing, demo controls, and PDF download in all three languages.
+The full pytest suite passed 125 tests in a fresh Python 3.12 environment installed from `requirements-dev.txt`. It covers the seven language catalogs, UI reruns, screenshot OCR caching, QR handling, input validation, escaped output, PDFs, complaint downloads, Money Direction choices, Golden Hour handoff, and synthetic OCR results. Real Tesseract OCR, Docker image, and browser layout checks were not run in this environment.
 
 Run it with:
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m pytest -q
 ```
 
 ## Model update workflow
 
 `synthetic_training.csv` contains 220 explicitly marked synthetic examples (160 genuine, 60 scam) across English, Hindi, Punjabi, and Hinglish. `qa/holdout40.csv` is a separate 40-message evaluation set and is not read by `train.py`. The training script selects its threshold from repeated out-of-fold training predictions and writes only `model.candidate.joblib`. `evaluate_holdout.py` evaluates the old and candidate models on that holdout and replaces `model.joblib` only if false alarms fall and missed scams do not rise.
 
-In this workspace the comparison is currently blocked: Windows Application Control rejects scikit-learn's `_vector_sentinel` DLL during both model loading and training. The existing model remains unchanged; `qa/holdout_results.json` records the messages as not evaluated, not as correct or incorrect predictions.
+Model loading was verified in a fresh Python 3.12 environment with the pinned scikit-learn version. The existing model remains unchanged; the held-out adaptation comparison has not been run.
 
 ## Known limits
 
-- Model output depends on a compatible scikit-learn runtime. On this Windows machine, Application Control blocked a scikit-learn compiled extension during model loading. The app handles that failure and shows a short unavailable message; local model predictions on this machine could not be verified.
+- The existing Python 3.14 virtual environment has a compiled scikit-learn extension compatibility issue. Model loading works in a fresh Python 3.12 environment matching the Docker runtime.
 - Render deployment itself has not been performed from this workspace. The Docker image still needs a deployment smoke check.
-- Screenshot OCR requires the Tesseract executable and all three language packs. If they are absent or the image cannot be read, the app gives a short error and accepts typed text instead.
+- Screenshot OCR requires the Tesseract executable and the selected language pack. If they are absent or the image cannot be read, the app gives a short error and accepts typed text instead.
 - Streamlit owns the uploader’s accessible button name and date-picker controls. The visible upload action is translated, while its screen-reader name can remain “Upload”; calendar chrome follows Streamlit/browser locale behavior.
 - Domain lookalike checks are lexical hints only. They do not query reputation, ownership, or destination content.
-- PDF output uses local or Cloud Noto/Nirmala fonts and HarfBuzz shaping. It has been generated locally for Hindi and Punjabi, but rendering can vary by PDF viewer.
+- PDF output uses local or Cloud Noto/Nirmala fonts and HarfBuzz shaping. Automated PDF creation is covered by tests; visual rendering may vary by PDF viewer.
 
 ## Demo day checklist
 

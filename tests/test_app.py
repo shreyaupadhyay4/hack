@@ -24,6 +24,15 @@ def test_feedback_copy_covers_all_languages_without_english_fallbacks():
     assert all(set(copy) == {"consent", "saved_database", "saved_session", "save_failed"} for copy in app.FEEDBACK_COPY.values())
 
 
+def test_xray_copy_covers_every_language_type_and_trick():
+    expected_tricks = {"urgency", "authority", "fear", "reward", "secret", "payment", "link"}
+    expected_types = {"digital_arrest", "kyc", "courier", "lottery", "job"}
+    assert set(app.XRAY_COPY) == set(app.TEXT)
+    for copy in app.XRAY_COPY.values():
+        assert set(copy["explanations"]) == expected_tricks
+        assert set(copy["timeline"]) == expected_types
+
+
 def run_app(*, demo=False):
     test = AppTest.from_file(str(Path(app.__file__)), default_timeout=30)
     if demo:
@@ -318,14 +327,40 @@ def test_result_clears_when_screenshot_changes_but_ocr_cannot_read(monkeypatch):
     assert "result" not in test.session_state
 
 
-def test_existing_result_uses_new_language_after_language_switch():
+def test_existing_result_is_recomputed_for_new_language_after_language_switch():
     test = run_app()
-    test.text_area[0].set_value("Please review this message")
+    advisory = "Safety advisory: never share your OTP."
+    test.text_area[0].set_value(advisory)
     click(test, "Check")
-    result_key = test.session_state["result"]["verdict_key"]
-    select_language(test, "বাংলা")
-    assert test.session_state["result"]["verdict_key"] == result_key
-    assert any(app.TEXT["বাংলা"][result_key] in str(item.value) for item in test.markdown)
+    assert "Requests secret codes" not in test.session_state["result"]["reasons"]
+    language = list(app.TEXT)[4]
+    select_language(test, language)
+    assert "Requests secret codes" in test.session_state["result"]["reasons"]
+    assert test.session_state["checked_language"] == language
+    verdict_key = test.session_state["result"]["verdict_key"]
+    assert any(app.TEXT[language][verdict_key] in str(item.value) for item in test.markdown)
+
+
+def test_screenshot_ocr_cache_is_separated_by_language(monkeypatch):
+    import sys
+
+    calls = []
+    image = png_bytes()
+    image_key = app.hashlib.sha256(image).hexdigest()[:12]
+    monkeypatch.setattr(app.shutil, "which", lambda _name: "tesseract")
+
+    def read_text(_image, lang):
+        calls.append(lang)
+        return f"recognized with {lang}"
+
+    monkeypatch.setitem(sys.modules, "pytesseract", SimpleNamespace(image_to_string=read_text))
+    test = run_app()
+    test.file_uploader[0].upload("blank.png", image, "image/png").run()
+    assert "eng" in calls
+    language = list(app.TEXT)[4]
+    select_language(test, language)
+    assert "eng+mar" in calls
+    assert test.session_state[f"ocr_text_{language}_{image_key}"] == "recognized with eng+mar"
 
 
 def test_user_supplied_html_is_escaped_in_result():
@@ -483,6 +518,110 @@ def test_high_risk_result_exposes_report_and_feedback_actions():
     assert any(button.label == app.TEXT["English"]["send"] for button in test.button)
 
 
+XRAY_SCAM_SAMPLES = {
+    "English": "Urgent police digital arrest. Send the OTP and pay a fee at https://bit.ly/claim",
+    "हिन्दी": "तुरंत पुलिस डिजिटल अरेस्ट। OTP भेजें और शुल्क जमा करें।",
+    "ਪੰਜਾਬੀ": "ਤੁਰੰਤ ਪੁਲਿਸ ਡਿਜ਼ੀਟਲ ਅਰੈਸਟ। OTP ਭੇਜੋ ਅਤੇ ਫੀਸ ਜਮ੍ਹਾਂ ਕਰੋ।",
+    "বাংলা": "এখনই পুলিশ ডিজিটাল গ্রেপ্তার। OTP পাঠান ও ফি জমা দিন।",
+    "मराठी": "तातडीने पोलीस डिजिटल अरेस्ट। OTP पाठवा आणि शुल्क भरा।",
+    "தமிழ்": "அவசரம் காவல்துறை டிஜிட்டல் கைது. OTP அனுப்பி கட்டணம் செலுத்துங்கள்.",
+    "తెలుగు": "అత్యవసరం పోలీసు డిజిటల్ అరెస్ట్. OTP పంపి రుసుము చెల్లించండి.",
+}
+
+
+@pytest.mark.parametrize("language", list(app.TEXT))
+def test_xray_renders_localized_timeline_for_high_scam_result(language):
+    message = XRAY_SCAM_SAMPLES[language]
+    assert app.scam_type(message, language) == "digital_arrest"
+    assert app.timeline_for("digital_arrest", "red", language)
+    assert app.timeline_for("digital_arrest", "amber", language)
+    assert app.timeline_for("digital_arrest", "green", language) is None
+    assert {"urgency", "authority", "fear", "secret", "payment"}.issubset(set(app.detect_tricks(message, (), language)))
+
+    test = AppTest.from_file(str(Path(app.__file__)), default_timeout=30)
+    test.session_state["lang"] = language
+    test.session_state["message"] = message
+    test.session_state["checked_message"] = message
+    test.session_state["checked_image_key"] = None
+    test.session_state["checked_language"] = language
+    test.session_state["result"] = {
+        "risk": True, "verdict_key": "verdict_high", "band": "red", "probability": 0.9,
+        "threshold": 0.423, "reasons": [], "links": [], "format": False,
+    }
+    test.run()
+    assert not test.exception
+    copy = app.XRAY_COPY[language]
+    assert any(copy["title"] in str(item.value) for item in test.markdown)
+    assert any(copy["timeline_title"] in str(item.value) for item in test.markdown)
+    assert any(copy["stop"] in str(item.value) for item in test.markdown)
+    trick_label = app.TEXT[language]["reason_map"]["Urgent pressure"]
+    next(button for button in test.button if button.label == trick_label).click().run()
+    assert any(copy["explanations"]["urgency"] in str(item.value) for item in test.caption)
+
+
+def test_xray_shows_no_timeline_for_bank_alert_or_safety_advisory():
+    examples = (
+        "Your monthly bank statement is ready. Open your bank's official app to view it.",
+        "Safety advisory: Police warn about digital arrest scams. Never share your OTP; verify with the official bank number.",
+    )
+    for message in examples:
+        result = app.inspect(message, FixedProbabilityModel(0.1), 0.423)
+        kind = app.scam_type(message, "English")
+        assert result["band"] == "green"
+        assert kind is None
+        assert app.timeline_for(kind, result["band"], "English") is None
+        assert app.detect_tricks(message, result["links"], "English") == []
+        assert result["reasons"] == []
+
+    advisory = "Safety advisory: Police warn about digital arrest scams. Never share your OTP; verify with the official bank number."
+    assert app.scam_type(advisory, "English") is None
+    assert app.timeline_for(app.scam_type(advisory, "English"), "red", "English") is None
+
+
+XRAY_ADVISORY_SAMPLES = {
+    "English": "Safety advisory: Police warn about digital arrest scams. Never share your OTP; verify with the official bank number.",
+    "हिन्दी": "सुरक्षा सलाह: डिजिटल अरेस्ट से सावधान। OTP साझा न करें।",
+    "ਪੰਜਾਬੀ": "ਸੁਰੱਖਿਆ ਸਲਾਹ: ਡਿਜ਼ੀਟਲ ਅਰੈਸਟ ਤੋਂ ਸਾਵਧਾਨ। OTP ਸਾਂਝਾ ਨਾ ਕਰੋ।",
+    "বাংলা": "সুরক্ষা পরামর্শ: ডিজিটাল গ্রেপ্তার থেকে সাবধান। OTP শেয়ার করবেন না।",
+    "मराठी": "सुरक्षा सूचना: डिजिटल अरेस्टपासून सावध. OTP शेअर करू नका.",
+    "தமிழ்": "பாதுகாப்பு அறிவுரை: டிஜிட்டல் கைது மோசடிகளைத் தவிர்க்கவும். OTP பகிர வேண்டாம்.",
+    "తెలుగు": "భద్రతా సూచన: డిజిటల్ అరెస్ట్ మోసాన్ని నివారించండి. OTP పంచకండి.",
+}
+
+
+@pytest.mark.parametrize("language", list(app.TEXT))
+def test_xray_advisories_do_not_show_scam_tricks_or_timelines(language):
+    message = XRAY_ADVISORY_SAMPLES[language]
+    result = app.inspect(message, FixedProbabilityModel(0.1), 0.423, language)
+    assert result["band"] == "green"
+    assert result["reasons"] == []
+    assert app.scam_type(message, language) is None
+    assert app.detect_tricks(message, result["links"], language) == []
+    assert app.timeline_for(None, "red", language) is None
+
+
+def test_xray_scan_animation_is_short_reduced_motion_aware_and_escapes_text():
+    source = Path(app.__file__).read_text(encoding="utf-8")
+    assert "animation:xray-scan 1.15s" in source
+    assert "@media(prefers-reduced-motion:reduce)" in source
+    assert ".xray-step{" in source and "overflow-wrap:anywhere" in source
+
+    test = AppTest.from_file(str(Path(app.__file__)), default_timeout=30)
+    payload = '<script>alert("xray")</script> Urgent digital arrest'
+    test.session_state["message"] = payload
+    test.session_state["checked_message"] = payload
+    test.session_state["checked_image_key"] = None
+    test.session_state["result"] = {
+        "risk": True, "verdict_key": "verdict_high", "band": "red", "probability": 0.9,
+        "threshold": 0.423, "reasons": [], "links": [], "format": False,
+    }
+    test.run()
+    result_markup = next(item.value for item in test.markdown if 'class="result"' in str(item.value))
+    assert "&lt;script&gt;" in result_markup
+    assert payload not in result_markup
+    assert 'class="xray-scanline"' in result_markup
+
+
 @pytest.mark.parametrize("text,expected", [
     ("https://example.org", "verdict_format"),
     ("not a standalone address", "verdict_clear"),
@@ -550,6 +689,16 @@ def test_pdf_generation_and_ui_emergency_action():
     source = Path(app.__file__).read_text(encoding="utf-8")
     assert 'href="tel:1930"' in source
     assert 't["step_five"]' in source
+
+
+def test_pdf_text_wraps_long_unbroken_values_to_page_width():
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfbase import pdfmetrics
+
+    width = A4[0] - 96
+    lines = app.wrap_pdf_text("x" * 1500, "Helvetica", 11, width, pdfmetrics.stringWidth)
+    assert len(lines) > 1
+    assert all(pdfmetrics.stringWidth(line, "Helvetica", 11) <= width for line in lines)
 
 
 def test_language_dropdown_and_emergency_action_stay_in_document_flow():

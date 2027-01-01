@@ -1,4 +1,8 @@
 tesseract-ocr
 tesseract-ocr-hin
 tesseract-ocr-pan
+tesseract-ocr-ben
+tesseract-ocr-mar
+tesseract-ocr-tam
+tesseract-ocr-tel
 fonts-noto-core
