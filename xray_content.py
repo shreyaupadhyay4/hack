@@ -309,4 +309,4 @@ def timeline_for(kind, band, language="English"):
     copy = XRAY_COPY.get(language)
     if not copy or kind not in copy["timeline"]:
         return None
-    return (*copy["timeline"][kind], copy["stop_action"])\n
+    return (*copy["timeline"][kind], copy["stop_action"])
